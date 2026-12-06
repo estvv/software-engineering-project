@@ -2,7 +2,7 @@
 
 **Team:** EPITECH
 **Course:** Week 11 (issue #31), updated for Week 13 (M5 release candidate)
-**Last updated:** 2026-11-27, `v1.0.0-rc1`
+**Last updated:** 2026-12-06
 
 This page links each criterion to the tests and evidence that support it, and names what they do not show. A passing test only supports the cases it checks (Sommerville, Ch. 9).
 
@@ -28,7 +28,7 @@ Test files: **U** = `lib/seatStatus.test.ts` (unit, C2), **S** = `lib/statusStor
 | Health | `/api/health` reports the store, 503 when it is down | R "health" (2) | Sys "/api/health reports the PostgreSQL store" | Passed |
 | Security | Stored token cannot free a table; no token in logs; no framing | U "token storage" (2) | Sys header and log checks | Passed |
 
-Not testable yet: S4 has no acceptance criteria. S3 has criteria and passes, but whether students use it is P1's question (#30).
+Not testable yet: S4 has no acceptance criteria. S3 has criteria and passes, but no student has used it: P1 (#30) was dropped for lack of time.
 
 ## 2. Coverage by test level
 
@@ -36,11 +36,11 @@ Not testable yet: S4 has no acceptance criteria. S3 has criteria and passes, but
 |---|---|---|
 | Unit | C2 rules and token hashing (`lib/seatStatus.test.ts`), C4 contract on both stores | Coverage shows that lines ran, not that the expected results are right |
 | Feature (API) | Route tests for every operation, including S3 and health | Route handlers are called directly, without HTTP |
-| UI | 14 tests: refresh, S1 display, #34, #32, S3 | Fake API; jsdom, not a real browser |
+| UI | 16 tests: refresh, S1 display, #34, #32, S3, TD6, keyboard-only flow | Fake API; jsdom, not a real browser |
 | System | `compose_smoke.sh` 9 checks on the Docker image, **in CI on every push**; browser run of the main flow | Desktop Chrome only |
-| Acceptance | Team-run scenarios only | No real student has used the product. P1 (#30) is not done |
+| Acceptance | Team-run scenarios only | No real student has used the product. P1 (#30) dropped (2026-12-06) |
 | Regression | **Automated:** CI runs all tests with PostgreSQL on every push and pull request | — |
-| Performance | Not tested | Load test planned but not run (TD7 in [Maintenance.md](Maintenance.md)) |
+| Performance | `autocannon` on the Compose stack (2026-12-06): p99 53 ms at 60 req/s (300 open pages), about 2,000 req/s at saturation, R1 holds with 50 parallel check-ins ([load check](evidence/2026-12-06_load_and_accessibility_check.md)) | One laptop, no real network |
 | Security | Token checks, hashed storage, headers, logs, `npm audit` in CI. [Security_review.md](Security_review.md) | No rate limit (decision D-S2); no abuse testing |
 
 Coverage on 2026-11-27 (`npm run test:coverage` with PostgreSQL): 70 tests, 92.04% of lines, 94.82% of branches.
@@ -55,11 +55,13 @@ Defects are tracked as GitHub issues in the milestone "M5 Release candidate". Se
 | #34 | After a reload the page does not show which table is mine | Low | Remember my check-in in the browser | **Fixed** in Week 13 |
 | #32 | One student can occupy several tables at once | Medium | Browser-side limit only; server-side would need accounts or IP addresses (D-S1) | **Partly fixed**, remaining risk accepted |
 | #33 | A lost token leaves the table occupied for up to 60 minutes | Medium | Accept, R2 bounds it; #34 removes the reload case (D-S3) | **Accepted**, known issue |
-| TD6 | Map moves down when "Your table" appears | Low | Small UI change | Open |
+| TD6 | Map moves down when "Your table" appears | Low | Small UI change | **Fixed** 2026-12-06, UI test "TD6" |
+| A11Y-1 | Keyboard focus lost after "I'm sitting here" (found by the keyboard test) | Medium | Give the focus back after each action | **Fixed** 2026-12-06, UI test "keyboard only" |
+| A11Y-2 | On a 390 px phone the map overflows the screen and "open to company" overflows its table | Medium | Shrinkable columns, taller tables | **Fixed** 2026-12-06, [screenshot](evidence/2026-12-06_load_and_accessibility_check.md) |
 
 ## 4. Next test work
 
-1. Run P1 (#30): the only way to get acceptance evidence from real students, and to decide on S3 for the demo.
-2. Run the load test (TD7) and agree on a response-time target.
-3. Test on a phone, with the keyboard only and with a screen reader ([Security_review.md](Security_review.md) section 6).
+1. P1 (#30), a test with real students, was dropped for lack of time: there is no acceptance evidence from users.
+2. Load test: done (2026-12-06), target p99 < 500 ms met.
+3. Keyboard-only and phone width: done (2026-12-06). Still to do: a real phone and a screen reader ([Security_review.md](Security_review.md) section 6).
 4. Team re-runs of the AI-only checks (refresh, RC check).

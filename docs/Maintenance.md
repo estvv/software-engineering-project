@@ -2,7 +2,7 @@
 
 **Team:** EPITECH
 **Course:** Week 13 (evolution and maintenance, technical debt, observability, reliability), Milestone 5
-**Last updated:** 2026-11-27, version `v1.0.0-rc1`
+**Last updated:** 2026-12-06
 **Status:** Draft written by Claude Code. To be reviewed by the team.
 
 ## 1. How to know the service is healthy (observability)
@@ -34,8 +34,8 @@ docker compose logs app | grep -c '"result":"TABLE_OCCUPIED"'                   
 | TD3 | Schema created by the app on first use, no migration tool | One table, one added column so far | A future change that is not "ADD COLUMN IF NOT EXISTS" needs manual SQL | Add a migration tool if the schema changes again |
 | TD4 | No database backup | Demo project, data lives 60 minutes at most | Losing the volume only frees tables early | Accept: check-ins are short-lived by design (R2) |
 | TD5 | Expired rows are deleted only when someone acts on the table | Avoids a background job | The `checkins` table keeps at most one row per table (12 now) | Accept |
-| TD6 | Layout shift: the "Your table" box pushes the map down after a check-in | Found in the release candidate check | A quick second tap can land on another table | Reserve the space or place the box under the map (small UI change) |
-| TD7 | No load test | The `autocannon` run was not executed in Week 13 | We do not know the response time at the lunch rush | Run `npx autocannon -c 50 -d 20 http://localhost:3000/api/tables` against the Compose stack and record it |
+| TD6 | Layout shift: the "Your table" box pushes the map down after a check-in | Found in the release candidate check | A quick second tap can land on another table | Fixed 2026-12-06: the box is now under the map and the buttons ([check](evidence/2026-12-06_load_and_accessibility_check.md) section 2) |
+| TD7 | No load test | The `autocannon` run was not executed in Week 13 | We do not know the response time at the lunch rush | Done 2026-12-06: p99 53 ms at 60 req/s, about 2,000 req/s at saturation ([check](evidence/2026-12-06_load_and_accessibility_check.md) section 1) |
 | TD8 | `scripts/api_check.sh` and `compose_smoke.sh` overlap | Written at different weeks | Two scripts to update when the API changes | Keep `compose_smoke.sh` (runs in CI); keep `api_check.sh` for the midterm evidence only |
 
 ## 3. Runbook (incidents)

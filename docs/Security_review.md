@@ -2,7 +2,7 @@
 
 **Team:** EPITECH
 **Course:** Week 14 (threat and privacy review, accessibility, AI-use log audit)
-**Last updated:** 2026-11-27, version `v1.0.0-rc1`
+**Last updated:** 2026-12-06
 **Status:** Draft written by Claude Code from the code and the midterm report section 6. **To be reviewed by both team members** before the final release.
 
 ## 1. What we protect
@@ -40,18 +40,19 @@ We store no name, student ID, IP address or account. A check-in row holds only: 
 
 ## 4. Accessibility check (Week 14)
 
-Method: reading `app/page.tsx` and `page.module.css`, and using the page with the mouse in Chrome on 2026-11-27. **Not done: keyboard-only use, a screen reader, an automated audit tool.**
+Method: reading `app/page.tsx` and `page.module.css`, and using the page with the mouse in Chrome on 2026-11-27. Updated 2026-12-06 with an automated keyboard-only test and phone-width screenshots. **Not done: a screen reader, a real phone, an automated audit tool.**
 
 | Check | Result |
 |---|---|
 | Status not shown by color only | Pass: each table shows "free", "occupied" or "occupied, open to company" as text (S1-AC1 UI test) |
 | Text contrast on tables | Pass by calculation: dark green on light green, dark red on light pink, dark brown on light yellow are all well above 4.5:1 |
-| Keyboard use | Not tested by hand. By construction: tables and buttons are native `<button>` elements and the S3 toggle is a native checkbox with a label, so they are reachable with Tab |
+| Keyboard use | Pass after a fix (2026-12-06): an automated test does the whole flow with Tab, Enter and Space. It found that the focus was lost after "I'm sitting here"; the focus now goes to "Your table" ([check](evidence/2026-12-06_load_and_accessibility_check.md) section 3) |
+| Phone width | Pass after a fix (2026-12-06): at 360 and 390 px the map overflowed; it now fits (section 4 of the same check) |
 | Visible focus | Added in Week 13: 3 px blue outline on tables, buttons and the toggle |
 | Selected table | `aria-pressed` plus a border, and the text "Selected table: T1" |
 | Messages | Results use `role="alert"`, "no free table" and "connection lost" use `role="status"` |
 | Page language | `<html lang="en">` |
-| Known gaps | The map moves down when "Your table" appears; the 5 s refresh is not announced (on purpose, to avoid noise); no test with a screen reader or on a phone |
+| Known gaps | The 5 s refresh is not announced (on purpose, to avoid noise); no test with a screen reader or on a real phone. The layout shift (TD6) is fixed |
 
 ## 5. AI-use log audit (Week 14)
 
@@ -64,6 +65,6 @@ Checked [AI_USAGE.md](AI_USAGE.md) entries 1–15 against the Git history on 202
 ## 6. Still to do before the final release
 
 1. Both members review this page and sign off below.
-2. Use the page with the keyboard only, on a phone, and with a screen reader (VoiceOver or TalkBack), and record the results in section 4.
+2. Keyboard-only and phone width done (2026-12-06). Optional: a screen reader (VoiceOver or TalkBack).
 
 **Reviewed by:** _(to fill)_

@@ -104,6 +104,11 @@ export default function Home() {
   // Until the student picks a table, their own table is selected.
   const selectedId = pickedId ?? mine?.tableId ?? null;
   const lastLoad = useRef(0);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const mineRef = useRef<HTMLElement>(null);
+  // Keyboard focus to give back once an action ends (Week 14 accessibility check).
+  const focusAfter = useRef<HTMLElement | null>(null);
+  const [actionsDone, setActionsDone] = useState(0);
 
   // Only the most recent request may update the map: a slow poll must not
   // overwrite the result of a check-in that finished after it started.
@@ -159,8 +164,20 @@ export default function Home() {
       : `${mine.tableId} is no longer shown as open to company.`;
   }
 
+  // Buttons are disabled while an action runs, which drops the keyboard focus.
+  // Give it back to the same control, or, if that one is now disabled or gone,
+  // to "Your table" (after a check-in) or to the selected table (after leaving).
+  useEffect(() => {
+    const before = focusAfter.current;
+    if (!before) return;
+    focusAfter.current = null;
+    if (before.isConnected && !(before as HTMLButtonElement).disabled) before.focus();
+    else (mineRef.current ?? mapRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]'))?.focus();
+  }, [actionsDone]);
+
   async function run(action: (tableId: string) => Promise<string>, tableId: string | null) {
     if (!tableId) return;
+    const focused = document.activeElement;
     setBusy(true);
     setNotice(null);
     try {
@@ -174,6 +191,10 @@ export default function Home() {
       setNotice({ kind: "error", text: (e as Error).message });
     }
     setBusy(false);
+    if (focused instanceof HTMLElement && focused !== document.body) {
+      focusAfter.current = focused;
+      setActionsDone((n) => n + 1);
+    }
   }
 
   const cols = data ? Math.max(...data.tables.map((t) => t.col)) + 1 : 1;
@@ -186,49 +207,16 @@ export default function Home() {
       <h1>SeatTogether</h1>
       <p className={styles.subtitle}>Inha student cafeteria (temporary layout)</p>
 
-      {mine && (
-        <section className={styles.mine} aria-label="My table">
-          <p>
-            Your table: <strong>{mine.tableId}</strong>
-            {mine.expiresAt && <> until {timeOf(mine.expiresAt)}</>}
-          </p>
-          <button type="button" disabled={busy} onClick={() => run(checkOut, mine.tableId)}>
-            I&apos;m leaving {mine.tableId}
-          </button>
-          <label className={styles.company}>
-            <input
-              type="checkbox"
-              checked={myTableOnMap?.openToCompany === true}
-              disabled={busy || !myTableOnMap}
-              onChange={(e) => {
-                const open = e.target.checked;
-                run(() => setCompany(open), mine.tableId);
-              }}
-            />
-            Show that I&apos;m open to company
-          </label>
-          <p className={styles.hint}>
-            Off by default. Others only see the table, never your name, and it ends when you leave.
-          </p>
-        </section>
-      )}
-
       {data?.noFreeTable && (
         <p className={styles.noFree} role="status">
           No free table reported right now
         </p>
       )}
 
-      {stale && (
-        <p className={styles.error} role="status">
-          Connection lost: the map may be out of date.
-        </p>
-      )}
-
       {data === null ? (
         <p>Loading tables…</p>
       ) : (
-        <div className={styles.map} style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
+        <div ref={mapRef} className={styles.map} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {data.tables.map((t) => (
             <button
               key={t.id}
@@ -265,6 +253,41 @@ export default function Home() {
           </p>
         )}
       </div>
+
+      {/* Blocks that come and go during use stay under the map and the buttons, so
+          nothing moves under a finger (TD6). Only "no free table" is above the map (S1-AC2). */}
+      {stale && (
+        <p className={styles.error} role="status">
+          Connection lost: the map may be out of date.
+        </p>
+      )}
+
+      {mine && (
+        <section ref={mineRef} className={styles.mine} aria-label="My table" tabIndex={-1}>
+          <p>
+            Your table: <strong>{mine.tableId}</strong>
+            {mine.expiresAt && <> until {timeOf(mine.expiresAt)}</>}
+          </p>
+          <button type="button" disabled={busy} onClick={() => run(checkOut, mine.tableId)}>
+            I&apos;m leaving {mine.tableId}
+          </button>
+          <label className={styles.company}>
+            <input
+              type="checkbox"
+              checked={myTableOnMap?.openToCompany === true}
+              disabled={busy || !myTableOnMap}
+              onChange={(e) => {
+                const open = e.target.checked;
+                run(() => setCompany(open), mine.tableId);
+              }}
+            />
+            Show that I&apos;m open to company
+          </label>
+          <p className={styles.hint}>
+            Off by default. Others only see the table, never your name, and it ends when you leave.
+          </p>
+        </section>
+      )}
 
       {notice && (
         <p className={notice.kind === "error" ? styles.error : styles.ok} role="alert">

@@ -2,6 +2,20 @@
 
 All notable changes to SeatTogether. Versions are Git tags; each tag is published as a Docker image by CI.
 
+## Unreleased — 2026-12-06
+
+### Fixed
+- **TD6:** the "Your table" box no longer pushes the map down; blocks that appear during use are under the map and the buttons.
+- **Keyboard:** the focus is no longer lost after "I'm sitting here" or "I'm leaving"; it goes to "Your table" or back to the selected table.
+- **Phone:** the map fits a 360 px screen; long labels ("occupied, open to company") wrap inside the table.
+
+### Checked
+- Load test (TD7): p99 53 ms at 60 req/s (300 open pages), about 2,000 req/s at saturation, R1 holds under 50 parallel check-ins. [Evidence](docs/evidence/2026-12-06_load_and_accessibility_check.md).
+- UI tests for TD6 and a keyboard-only flow (16 UI tests).
+
+### Changed
+- P1 (test with real students, #30) dropped for lack of time.
+
 ## v1.0.0-rc1 — 2026-11-27 (Milestone 5, release candidate)
 
 ### Added

@@ -3,6 +3,7 @@
 // fake `fetch`, so these tests say nothing about C2 (see the route tests).
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TableStatus, TablesResponse } from "@/lib/types";
 import Home from "./page";
@@ -259,5 +260,73 @@ describe("C1 open to company (S3)", () => {
     const [url, init] = fetchMock.mock.calls.find(([, i]) => i?.method === "POST")!;
     expect(url).toBe("/api/tables/T1/company");
     expect(JSON.parse(init!.body as string)).toEqual({ checkinToken: "tok", open: true });
+  });
+});
+
+describe("C1 layout stability and keyboard use (TD6, Week 14 accessibility)", () => {
+  const MINE_KEY = "seattogether.myCheckin";
+  const inOneHour = () => new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const isBefore = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it("TD6: the map and the action buttons come before the boxes that appear after a check-in", async () => {
+    localStorage.setItem(MINE_KEY, JSON.stringify({ tableId: "T1", token: "tok", expiresAt: inOneHour() }));
+    fetchMock.mockImplementation(async () => json(tables("occupied")));
+    render(<Home />);
+
+    const myTable = await screen.findByRole("region", { name: "My table" });
+    const map = await screen.findByRole("button", { name: /^T2/ });
+    const sitHere = screen.getByRole("button", { name: "I'm sitting here" });
+    expect(isBefore(map, myTable)).toBe(true);
+    expect(isBefore(sitHere, myTable)).toBe(true);
+  });
+
+  it("a student can pick a table, check in and leave with the keyboard only", async () => {
+    let t1: TableStatus = "free";
+    fetchMock.mockImplementation(async (url, init) => {
+      if (init?.method !== "POST") return json(tables(t1));
+      if (String(url).endsWith("/checkin")) {
+        t1 = "occupied";
+        return json({ table: {}, checkinToken: "tok", expiresAt: inOneHour() }, 201);
+      }
+      t1 = "free";
+      return json({ table: {} });
+    });
+    const user = userEvent.setup();
+    render(<Home />);
+    await screen.findByRole("button", { name: /^T1/ });
+
+    await user.tab(); // first table on the map
+    expect(document.activeElement?.textContent).toBe("T1free");
+    await user.keyboard("{Enter}");
+    expect(screen.getByText("Selected table: T1")).toBeTruthy();
+
+    await user.tab(); // T2
+    await user.tab(); // "I'm sitting here"
+    expect(document.activeElement?.textContent).toBe("I'm sitting here");
+    await user.keyboard(" ");
+    await screen.findByText(/You are checked in at T1/);
+
+    // "I'm sitting here" is now disabled: the focus moves to "Your table",
+    // not back to the top of the page.
+    const myTable = screen.getByRole("region", { name: "My table" });
+    await vi.waitFor(() => expect(document.activeElement).toBe(myTable));
+    await user.tab();
+    expect(document.activeElement?.textContent).toBe("I'm leaving T1");
+    await user.keyboard("{Enter}");
+    await screen.findByText("Table T1 is free again. Thank you!");
+    expect(screen.queryByRole("region", { name: "My table" })).toBeNull();
+    // The box is gone: the focus goes to the selected table on the map.
+    await vi.waitFor(() => expect(document.activeElement?.textContent).toBe("T1free"));
   });
 });

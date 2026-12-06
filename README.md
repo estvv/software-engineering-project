@@ -6,7 +6,7 @@ SeatTogether helps Inha students find a free cafeteria table during the lunch ru
 
 **Team:** Esteve BASCUNANA, Adam LARKEM
 
-**Status:** Release candidate `v1.0.0-rc1` (Milestone 5, Week 13). Implemented and tested: map of free and occupied tables with automatic refresh (S1), check-in / check-out with a token (S2, rules R1 and R2), "Your table" kept after a reload, and the opt-in "open to company" status (S3). Check-ins are stored in PostgreSQL; the app ships as a Docker image built, checked and published by CI. **Not done yet:** the real cafeteria layout (P2, the map is a temporary 3 × 4 grid) and the test with real students (P1). See [CHANGELOG.md](CHANGELOG.md).
+**Status:** Release candidate `v1.0.0-rc1` (Milestone 5, Week 13). Implemented and tested: map of free and occupied tables with automatic refresh (S1), check-in / check-out with a token (S2, rules R1 and R2), "Your table" kept after a reload, and the opt-in "open to company" status (S3). Check-ins are stored in PostgreSQL; the app ships as a Docker image built, checked and published by CI. Since the RC: load test, keyboard-only and phone-width checks, with fixes ([evidence](docs/evidence/2026-12-06_load_and_accessibility_check.md)). **Not done:** the real cafeteria layout (P2, the map is a temporary 3 × 4 grid); the test with real students (P1) was dropped. See [CHANGELOG.md](CHANGELOG.md).
 
 **Main flow:** select a free table → "I'm sitting here" → optionally tick "Show that I'm open to company" → "I'm leaving" when done. Sample data: `data/layout.json` (tables T1–T12); see the [release candidate check](docs/evidence/2026-11-27_release_candidate_check.md) for a run with screenshots.
 
