@@ -1,68 +1,16 @@
 {
-  "note": "TEMPORARY placeholder layout (3 x 4 grid). Not the real cafeteria: to be replaced from the team's sketch and photos (backlog item P2).",
+  "note": "Inha student cafeteria, from the team's sketch (docs/evidence/2026-12-06_cafeteria_sketch.png, backlog item P2). Tables are numbered column by column, left to right, top to bottom. Seat counts are the chairs drawn on the sketch. rowSpan: the two long tables against the side walls.",
   "cafeteria": "Inha student cafeteria",
   "rows": 3,
   "cols": 4,
   "tables": [
-    {
-      "id": "T1",
-      "row": 0,
-      "col": 0
-    },
-    {
-      "id": "T2",
-      "row": 0,
-      "col": 1
-    },
-    {
-      "id": "T3",
-      "row": 0,
-      "col": 2
-    },
-    {
-      "id": "T4",
-      "row": 0,
-      "col": 3
-    },
-    {
-      "id": "T5",
-      "row": 1,
-      "col": 0
-    },
-    {
-      "id": "T6",
-      "row": 1,
-      "col": 1
-    },
-    {
-      "id": "T7",
-      "row": 1,
-      "col": 2
-    },
-    {
-      "id": "T8",
-      "row": 1,
-      "col": 3
-    },
-    {
-      "id": "T9",
-      "row": 2,
-      "col": 0
-    },
-    {
-      "id": "T10",
-      "row": 2,
-      "col": 1
-    },
-    {
-      "id": "T11",
-      "row": 2,
-      "col": 2
-    },
-    {
-      "id": "T12",
-      "row": 2,
-      "col": 3
-    }
+    { "id": "T1", "row": 1, "col": 0, "rowSpan": 2, "seats": 4 },
+    { "id": "T2", "row": 0, "col": 1, "seats": 2 },
+    { "id": "T3", "row": 1, "col": 1, "seats": 4 },
+    { "id": "T4", "row": 2, "col": 1, "seats": 2 },
+    { "id": "T5", "row": 0, "col": 2, "seats": 2 },
+    { "id": "T6", "row": 1, "col": 2, "seats": 4 },
+    { "id": "T7", "row": 2, "col": 2, "seats": 2 },
+    { "id": "T8", "row": 0, "col": 3, "rowSpan": 2, "seats": 4 }
   ]
 }

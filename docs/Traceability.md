@@ -8,12 +8,13 @@ This page links each criterion to the tests and evidence that support it, and na
 
 ## 1. Criteria to tests
 
-Test files: **U** = `lib/seatStatus.test.ts` (unit, C2), **S** = `lib/statusStore.test.ts` (C4 contract, memory and PostgreSQL), **R** = `app/api/tables/route.test.ts`, `app/api/tables/[id]/checkin-checkout.test.ts`, `app/api/tables/[id]/company.test.ts`, `app/api/health/route.test.ts` (feature, through the API), **UI** = `app/page.test.tsx` (C1, fake API), **Sys** = `scripts/compose_smoke.sh` (Docker deployment, runs in CI).
+Test files: **U** = `lib/seatStatus.test.ts` (unit, C2), **S** = `lib/statusStore.test.ts` (C4 contract, memory and PostgreSQL), **R** = `app/api/tables/route.test.ts`, `app/api/tables/[id]/checkin-checkout.test.ts`, `app/api/tables/[id]/company.test.ts`, `app/api/health/route.test.ts` (feature, through the API), **L** = `lib/layout.test.ts` (C3), **UI** = `app/page.test.tsx` (C1, fake API), **Sys** = `scripts/compose_smoke.sh` (Docker deployment, runs in CI).
 
 | Criterion | Requirement | Automated tests | Manual or system evidence | Status |
 |---|---|---|---|---|
-| S1-AC1 | Free and occupied tables shown, each with color and text label | U "S1-AC1"; R "shows a checked-in table as occupied"; UI "S1-AC1" | [UI check](evidence/2026-10-17_c1_ui_check.md) step 1, re-run by Esteve | Passed on the temporary layout |
-| S1-AC2 | "No free table reported right now" above the map | U "S1-AC2"; R "returns noFreeTable"; UI "S1-AC2" | UI check step 5 (AI run only) | Passed on the temporary layout |
+| S1-AC1 | Free and occupied tables shown, each with color and text label | U "S1-AC1"; R "shows a checked-in table as occupied"; UI "S1-AC1" | [UI check](evidence/2026-10-17_c1_ui_check.md) step 1, re-run by Esteve | Passed |
+| S1-AC2 | "No free table reported right now" above the map | U "S1-AC2"; R "returns noFreeTable"; UI "S1-AC2" | UI check step 5 (AI run only) | Passed |
+| P2 | The map follows the real cafeteria (8 tables, 24 seats, long tables over two rows) | L "P2" (2); UI "P2: a long table covers several rows" | [Sketch](evidence/2026-12-06_cafeteria_sketch.png) and [map screenshot](evidence/2026-12-06_cafeteria_map_desktop.png) | Passed. Layout read from a sketch, not measured |
 | S2-AC1 | Check-in makes the table occupied | U "S2-AC1"; R "S2-AC1" | UI check step 1, re-run by Esteve; `api_check.sh` steps 1–2 | Passed |
 | S2-AC2 | Check-out makes the table free | U "S2-AC2"; R "S2-AC2" | UI check step 4 (AI run only); `api_check.sh` step 5 | Passed |
 | R1 | Check-in at an occupied table is rejected | U "R1"; R "R1"; S "R1 under concurrency" (20 parallel claims, PostgreSQL) | UI check step 2 (AI run only); `api_check.sh` step 3 | Passed |
@@ -36,7 +37,7 @@ Not testable yet: S4 has no acceptance criteria. S3 has criteria and passes, but
 |---|---|---|
 | Unit | C2 rules and token hashing (`lib/seatStatus.test.ts`), C4 contract on both stores | Coverage shows that lines ran, not that the expected results are right |
 | Feature (API) | Route tests for every operation, including S3 and health | Route handlers are called directly, without HTTP |
-| UI | 16 tests: refresh, S1 display, #34, #32, S3, TD6, keyboard-only flow | Fake API; jsdom, not a real browser |
+| UI | 17 tests: refresh, S1 display, P2 layout, #34, #32, S3, TD6, keyboard-only flow | Fake API; jsdom, not a real browser |
 | System | `compose_smoke.sh` 9 checks on the Docker image, **in CI on every push**; browser run of the main flow | Desktop Chrome only |
 | Acceptance | Team-run scenarios only | No real student has used the product. P1 (#30) dropped (2026-12-06) |
 | Regression | **Automated:** CI runs all tests with PostgreSQL on every push and pull request | — |

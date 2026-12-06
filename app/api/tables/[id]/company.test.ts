@@ -10,6 +10,9 @@ import { POST as checkinPOST } from "./checkin/route";
 import { POST as checkoutPOST } from "./checkout/route";
 import { POST as companyPOST } from "./company/route";
 
+// T1 as the layout describes it (position, seats), whatever the layout file says.
+const T1 = getLayout().find((t) => t.id === "T1")!;
+
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const post = (body?: string) =>
   new Request("http://localhost/api", { method: "POST", headers: { "Content-Type": "application/json" }, body });
@@ -29,7 +32,7 @@ describe("POST /api/tables/{id}/company (S3)", () => {
 
   it("S3-AC3: a new check-in is not open to company", async () => {
     await checkin("T1");
-    expect(await tableOnMap("T1")).toEqual({ id: "T1", row: 0, col: 0, status: "occupied" });
+    expect(await tableOnMap("T1")).toEqual({ ...T1, status: "occupied" });
   });
 
   it("S3-AC1: the student at the table turns it on, and the map shows it", async () => {
@@ -38,7 +41,7 @@ describe("POST /api/tables/{id}/company (S3)", () => {
     const res = await company("T1", { checkinToken: token, open: true });
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ table: { id: "T1", row: 0, col: 0, status: "occupied", openToCompany: true } });
+    expect(await res.json()).toEqual({ table: { ...T1, status: "occupied", openToCompany: true } });
     expect((await tableOnMap("T1"))?.openToCompany).toBe(true);
   });
 
@@ -56,7 +59,7 @@ describe("POST /api/tables/{id}/company (S3)", () => {
     await company("T1", { checkinToken: token, open: true });
     await checkoutPOST(post(JSON.stringify({ checkinToken: token })), ctx("T1"));
 
-    expect(await tableOnMap("T1")).toEqual({ id: "T1", row: 0, col: 0, status: "free" });
+    expect(await tableOnMap("T1")).toEqual({ ...T1, status: "free" });
     await checkin("T1");
     expect((await tableOnMap("T1"))?.openToCompany).toBeUndefined();
   });

@@ -7,6 +7,11 @@ export interface LayoutTable {
   id: string;
   row: number;
   col: number;
+  /** Rows and columns the table covers on the map (default 1): long tables. */
+  rowSpan?: number;
+  colSpan?: number;
+  /** Number of chairs at the table, shown on the map. */
+  seats?: number;
 }
 
 /** Table representation returned by the API. */

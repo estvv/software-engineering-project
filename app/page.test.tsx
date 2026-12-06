@@ -208,6 +208,24 @@ describe("C1 map display (S1)", () => {
     expect(message.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("P2: a long table covers several rows and each table shows its seats", async () => {
+    fetchMock.mockImplementation(async () =>
+      json({
+        tables: [
+          { id: "T1", row: 1, col: 0, rowSpan: 2, seats: 4, status: "free" },
+          { id: "T2", row: 0, col: 1, seats: 2, status: "free" },
+        ],
+        noFreeTable: false,
+      }),
+    );
+    render(<Home />);
+
+    const t1 = await screen.findByRole("button", { name: /^T1/ });
+    expect(t1.textContent).toBe("T1free4 seats");
+    expect(t1.style.gridRow).toBe("2 / span 2");
+    expect(screen.getByRole("button", { name: /^T2/ }).style.gridColumn).toBe("2 / span 1");
+  });
+
   it("shows the API error message when the map cannot be loaded", async () => {
     fetchMock.mockImplementation(async () =>
       json({ error: { code: "INTERNAL_ERROR", message: "Something went wrong, please retry." } }, 500),

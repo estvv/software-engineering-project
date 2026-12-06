@@ -197,7 +197,7 @@ export default function Home() {
     }
   }
 
-  const cols = data ? Math.max(...data.tables.map((t) => t.col)) + 1 : 1;
+  const cols = data ? Math.max(...data.tables.map((t) => t.col + (t.colSpan ?? 1))) : 1;
   const alreadyCheckedIn = mine !== null && mine.tableId !== selectedId;
   const myTableOnMap = mine ? data?.tables.find((t) => t.id === mine.tableId) : undefined;
   const label = (t: Table) => (t.openToCompany ? "occupied, open to company" : t.status);
@@ -205,7 +205,7 @@ export default function Home() {
   return (
     <main className={styles.main}>
       <h1>SeatTogether</h1>
-      <p className={styles.subtitle}>Inha student cafeteria (temporary layout)</p>
+      <p className={styles.subtitle}>Inha student cafeteria</p>
 
       {data?.noFreeTable && (
         <p className={styles.noFree} role="status">
@@ -222,12 +222,16 @@ export default function Home() {
               key={t.id}
               type="button"
               className={`${styles.table} ${styles[t.status]} ${t.openToCompany ? styles.open : ""} ${t.id === selectedId ? styles.selected : ""}`}
-              style={{ gridRow: t.row + 1, gridColumn: t.col + 1 }}
+              style={{
+                gridRow: `${t.row + 1} / span ${t.rowSpan ?? 1}`,
+                gridColumn: `${t.col + 1} / span ${t.colSpan ?? 1}`,
+              }}
               aria-pressed={t.id === selectedId}
               onClick={() => setPickedId(t.id)}
             >
               <span className={styles.tableId}>{t.id}</span>
               <span>{label(t)}</span>
+              {t.seats !== undefined && <span className={styles.seats}>{t.seats} seats</span>}
               {t.id === mine?.tableId && <span className={styles.yours}>yours</span>}
             </button>
           ))}

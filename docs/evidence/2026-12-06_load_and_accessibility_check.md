@@ -1,8 +1,22 @@
-# Load test, layout shift and accessibility check (Week 14)
+# Cafeteria layout, load test, layout shift and accessibility check (Week 14)
 
 **Date:** 2026-12-06
 **Version:** `main` after `v1.0.0-rc1`, with the TD6 and focus fixes below
 **Environment:** Linux, Intel Core Ultra 7 155U (14 threads), 30 GB RAM, Docker 29.9.3, Compose 5.7.1, app image built from the `Dockerfile` (Node 22) + `postgres:17-alpine`, `autocannon` 8, Google Chrome (headless). Client and server on the same laptop, so network time is not included.
+
+## 0. Real cafeteria layout (P2, #24)
+
+**Input:** the team's sketch of the cafeteria: 8 tables, crosses for the chairs.
+
+![Sketch of the cafeteria](2026-12-06_cafeteria_sketch.png)
+
+**Change:** `data/layout.json` now has 8 tables on a 3 × 4 grid, numbered column by column (T1 long table on the left wall, T8 long table on the right wall, both over two rows), with the number of seats drawn on the sketch (24 in total). The light green shapes on the sketch have chairs, so they are counted as tables. Fields `rowSpan`, `colSpan` and `seats` are optional and were added to the [API contract](../API_contract.md); C2 did not change.
+
+**Check:** `lib/layout.test.ts` (8 tables, 24 seats, no duplicate, no overlap, inside the grid) and a UI test for a table over two rows. Map on the Compose stack with T1 and T3 checked in and T6 open to company:
+
+![Map of the real cafeteria](2026-12-06_cafeteria_map_desktop.png)
+
+**Limit:** positions and seats are read from a hand sketch, not measured in the room.
 
 ## 1. Load test (TD7)
 
@@ -46,7 +60,7 @@ Stack started with `docker compose up --build -d` (PostgreSQL store), T2, T5, T7
 
 **Fix:** `app/page.tsx`, `app/page.module.css`. Map columns may shrink below their text width; a table grows taller when its label wraps; slightly smaller status text under 480 px.
 
-**Check:** screenshot at 360 px after the fix, all 12 tables and labels fit:
+**Check:** screenshot at 360 px after the fix, on the real layout: all 8 tables and labels fit:
 
 ![Map on a 360 px wide phone screen](2026-12-06_phone_360px.png)
 
@@ -54,9 +68,9 @@ Desktop (1280 px) checked too: unchanged apart from tables no longer being force
 
 ## 5. Other checks on this version
 
-`npm test` 65 passed (1 skipped: PostgreSQL store test without `TEST_DATABASE_URL`), `npm run lint`, `npx tsc --noEmit`, `npm run build` OK, `npm audit --omit=dev` 0 vulnerabilities, `bash scripts/compose_smoke.sh` 9/9.
+`npm test` 69 passed (1 skipped: PostgreSQL store test without `TEST_DATABASE_URL`), `npm run lint`, `npx tsc --noEmit`, `npm run build` OK, `npm audit --omit=dev` 0 vulnerabilities, `bash scripts/compose_smoke.sh` 9/9.
 
 ## What this does not show
 
 - Not tested on a real phone or with a screen reader (VoiceOver or TalkBack).
-- The load test does not include a real network or Wi-Fi at the cafeteria.
+- The load test does not include a real network or Wi-Fi at the cafeteria. It ran on the temporary 12-table layout; the 8-table layout sends a smaller response.

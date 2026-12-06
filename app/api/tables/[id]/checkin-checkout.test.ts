@@ -6,6 +6,9 @@ import type { CheckInResponse, ErrorBody, TablesResponse } from "@/lib/types";
 import { POST as checkinPOST } from "./checkin/route";
 import { POST as checkoutPOST } from "./checkout/route";
 
+// T1 as the layout describes it (position, seats), whatever the layout file says.
+const T1 = getLayout().find((t) => t.id === "T1")!;
+
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const post = (body?: string) =>
   new Request("http://localhost/api", {
@@ -37,7 +40,7 @@ describe("POST /api/tables/{id}/checkin and /checkout", () => {
 
     expect(res.status).toBe(201);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(body.table).toEqual({ id: "T1", row: 0, col: 0, status: "occupied" });
+    expect(body.table).toEqual({ ...T1, status: "occupied" });
     expect(body.checkinToken).toMatch(/^[0-9a-f-]{36}$/);
     expect(new Date(body.expiresAt).getTime()).toBeGreaterThan(Date.now());
     expect(await statusOf("T1")).toBe("occupied");
@@ -49,7 +52,7 @@ describe("POST /api/tables/{id}/checkin and /checkout", () => {
     const res = await checkout("T1", tokenBody(checkinToken));
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ table: { id: "T1", row: 0, col: 0, status: "free" } });
+    expect(await res.json()).toEqual({ table: { ...T1, status: "free" } });
     expect(await statusOf("T1")).toBe("free");
   });
 

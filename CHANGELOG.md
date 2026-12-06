@@ -4,6 +4,10 @@ All notable changes to SeatTogether. Versions are Git tags; each tag is publishe
 
 ## Unreleased — 2026-12-06
 
+### Added
+- **P2, real cafeteria layout** (#24): 8 tables and 24 seats from the team's [sketch](docs/evidence/2026-12-06_cafeteria_sketch.png), replacing the temporary 3 × 4 grid. The two long tables cover two rows on the map; each table shows its number of seats. Layout fields `rowSpan`, `colSpan`, `seats` (optional, added to the API contract).
+- Layout check (`lib/layout.test.ts`): no duplicate ID, no overlap, no table outside the grid.
+
 ### Fixed
 - **TD6:** the "Your table" box no longer pushes the map down; blocks that appear during use are under the map and the buttons.
 - **Keyboard:** the focus is no longer lost after "I'm sitting here" or "I'm leaving"; it goes to "Your table" or back to the selected table.

@@ -11,8 +11,8 @@ Order considers value, risk, and dependencies. Near-term items are detailed; lat
 | Order | ID | Type | Item | Detail | Status |
 |---|---|---|---|---|---|
 | 1 | P1 | Investigation | Run the M1 clickable-mockup test (8–10 students) | Tests M1 assumptions #1 and #2; procedure and thresholds in [M1](M1_product_vision.md), Worksheet 2. Issue #30 | Dropped (2026-12-06): not done this semester for lack of time; stated as a limitation in the report |
-| 2 | P2 | Investigation | Sketch and photograph the cafeteria table layout | Needed by S1 and by component C3 ([Architecture v1](Architecture_v1.md)). Issue #24 | To do |
-| 3 | S1 | Story | See which tables are free on a map | S1-AC1, S1-AC2 in [M2 story slice](M2_story_slice.md). Tests in [Traceability](Traceability.md) | Implemented, on the temporary layout |
+| 2 | P2 | Investigation | Sketch and photograph the cafeteria table layout | Needed by S1 and by component C3 ([Architecture v1](Architecture_v1.md)). Issue #24 | Done (2026-12-06): [sketch](evidence/2026-12-06_cafeteria_sketch.png), 8 tables in `data/layout.json` |
+| 3 | S1 | Story | See which tables are free on a map | S1-AC1, S1-AC2 in [M2 story slice](M2_story_slice.md). Tests in [Traceability](Traceability.md) | Implemented, on the real layout |
 | 4 | S2 | Story | Check in / check out of a table | S2-AC1, S2-AC2 in [M2 story slice](M2_story_slice.md). Tests in [Traceability](Traceability.md) | Implemented |
 | 5 | R1 | Rule | Check-in at a table already marked occupied | Decision (2026-10-15): reject the check-in; the table stays occupied and the student sees "Table already occupied". Tables are tracked as a whole, as in M1. Implemented in C2. Proposed by Esteve, approved by Adam on PR #5 (2026-10-15). | Implemented |
 | 6 | R2 | Rule | Check-in expiry when the student never checks out | Decision (2026-10-15): a check-in expires after 60 minutes; the table is then shown as free. 60 min is the upper end of the 30–60 min lunch break in the M2 proto-persona; not validated with users. Implemented in C2. Proposed by Esteve, approved by Adam on PR #5 (2026-10-15). | Implemented |

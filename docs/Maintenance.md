@@ -29,7 +29,7 @@ docker compose logs app | grep -c '"result":"TABLE_OCCUPIED"'                   
 
 | # | Debt | Why we took it | Cost if left | Plan |
 |---|---|---|---|---|
-| TD1 | Temporary 3 × 4 layout (`data/layout.json`), not the real cafeteria | P2 (#24) needs a visit to the cafeteria | The demo map does not match the room; S1 is only checked "on the temporary layout" | Team: sketch the room, replace the JSON (no code change) |
+| TD1 | Temporary 3 × 4 layout (`data/layout.json`), not the real cafeteria | P2 (#24) needs a visit to the cafeteria | The demo map does not match the room; S1 is only checked "on the temporary layout" | Fixed 2026-12-06: layout from the team's sketch, no code change in C2 |
 | TD2 | Polling every 5 s instead of push (WebSocket / SSE) | Simple, works behind any proxy, testable | Load grows with open pages: about 60 req/s for 300 open pages | Keep for v1; measure with a load test first |
 | TD3 | Schema created by the app on first use, no migration tool | One table, one added column so far | A future change that is not "ADD COLUMN IF NOT EXISTS" needs manual SQL | Add a migration tool if the schema changes again |
 | TD4 | No database backup | Demo project, data lives 60 minutes at most | Losing the volume only frees tables early | Accept: check-ins are short-lived by design (R2) |

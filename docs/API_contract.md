@@ -32,6 +32,8 @@ The API uses HTTP and JSON at fixed URLs. We do not claim that it satisfies the 
 |---|---|---|
 | `id` | string | Table ID from the layout (C3), e.g. `"T1"` |
 | `row`, `col` | integer ≥ 0 | Position on the map grid (C3) |
+| `rowSpan`, `colSpan` | integer ≥ 1, optional | Rows and columns the table covers on the map (long tables). Absent means 1. Added 2026-12-06 (P2) |
+| `seats` | integer ≥ 1, optional | Number of chairs at the table, from the sketch. Added 2026-12-06 (P2) |
 | `status` | `"free"` or `"occupied"` | Decided by C2: `"occupied"` if the table has a check-in less than 60 minutes old (rule R2), otherwise `"free"` |
 
 ---
@@ -179,5 +181,5 @@ All checks above have been run. Unit tests: `lib/seatStatus.test.ts`; route test
 - **No accounts.** The API stores no name, student ID or IP address with a check-in, only the table, the hash of the token, the time and the S3 flag (data minimization, Week 7). The flip side is that the server cannot stop one person from checking in at several tables. Since Week 13, C1 blocks a second check-in from the same browser (#32); a student using two browsers is not stopped. Decision in [Security_review.md](Security_review.md).
 - **Token hashing.** Since Week 13, C2 stores the SHA-256 of the token, never the token itself. The contract did not change.
 - **Store.** Since Week 12, C4 keeps check-ins in PostgreSQL when `DATABASE_URL` is set (Docker deployment), so a restart no longer frees every table (issue #35). Without `DATABASE_URL` (tests, `npm run dev`), C4 falls back to memory and logs a warning. The contract did not change.
-- **Layout.** [`data/layout.json`](../data/layout.json) is a temporary 3 × 4 grid (T1–T12), not the real cafeteria. It will be replaced after the team's sketch (P2). The contract does not change: only the table IDs and positions do.
+- **Layout.** Since 2026-12-06, [`data/layout.json`](../data/layout.json) follows the team's sketch of the cafeteria (P2): 8 tables (T1–T8), 24 seats. Only optional fields were added (`rowSpan`, `colSpan`, `seats`); a client that ignores them still works.
 - **Why POST on the table and not `DELETE /checkins/{id}`.** The two actions match the two buttons in S2 and keep C1 simple. A check-in resource with its own URI can be reconsidered if checking in at several tables or tracking seats is ever needed.
