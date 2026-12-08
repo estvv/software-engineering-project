@@ -46,6 +46,11 @@ Screenshots: student A after step 4, and the staff view after step 7.
 
 ![Staff view](2026-12-08_staff_view.png)
 
+## 3b. Manual runs by both members
+
+- **Esteve** tested the final version by hand in the browser: the main flow with two browsers (check-in, refresh on the other phone, R1 refusal, open to company, leaving soon, check-out) and the staff view (wrong key, counts, freeing a table).
+- **Adam** validated the final version by hand on his own machine, on the same flow and the staff view.
+
 ## 4. Defect found while recording the demo
 
 | Defect | Cause | Fix | Check |
