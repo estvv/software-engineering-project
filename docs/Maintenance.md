@@ -33,9 +33,10 @@ docker compose logs app | grep -c '"result":"TABLE_OCCUPIED"'                   
 | TD2 | Polling every 5 s instead of push (WebSocket / SSE) | Simple, works behind any proxy, testable | Load grows with open pages: about 60 req/s for 300 open pages | Keep for v1; measure with a load test first |
 | TD3 | Schema created by the app on first use, no migration tool | One table, one added column so far | A future change that is not "ADD COLUMN IF NOT EXISTS" needs manual SQL | Add a migration tool if the schema changes again |
 | TD4 | No database backup | Demo project, data lives 60 minutes at most | Losing the volume only frees tables early | Accept: check-ins are short-lived by design (R2) |
-| TD5 | Expired rows are deleted only when someone acts on the table | Avoids a background job | The `checkins` table keeps at most one row per table (12 now) | Accept |
+| TD5 | Expired rows are deleted only when someone acts on the table | Avoids a background job | The `checkins` table keeps at most one row per table (8 now) | Accept |
 | TD6 | Layout shift: the "Your table" box pushes the map down after a check-in | Found in the release candidate check | A quick second tap can land on another table | Fixed 2026-12-06: the box is now under the map and the buttons ([check](evidence/2026-12-06_load_and_accessibility_check.md) section 2) |
 | TD7 | No load test | The `autocannon` run was not executed in Week 13 | We do not know the response time at the lunch rush | Done 2026-12-06: p99 53 ms at 60 req/s, about 2,000 req/s at saturation ([check](evidence/2026-12-06_load_and_accessibility_check.md) section 1) |
+| TD9 | Shared staff key, no staff accounts, no limit on wrong keys | Enough for one cafeteria team in a demo | A leaked key lets anyone free tables until it is changed | Long random key; every release and every wrong key is logged; add accounts if staff use it for real |
 | TD8 | `scripts/api_check.sh` and `compose_smoke.sh` overlap | Written at different weeks | Two scripts to update when the API changes | Keep `compose_smoke.sh` (runs in CI); keep `api_check.sh` for the midterm evidence only |
 
 ## 3. Runbook (incidents)
@@ -44,7 +45,9 @@ docker compose logs app | grep -c '"result":"TABLE_OCCUPIED"'                   
 |---|---|---|
 | Map shows "Connection lost" for everyone | `docker compose ps`, `curl /api/health` | If the app is `unhealthy`: `docker compose logs app`, then `docker compose restart app`. Check-ins are kept (PostgreSQL) |
 | `/api/health` returns 503 | `docker compose logs db` | Database down or full disk. `docker compose restart db`; the app reconnects by itself (connection pool) |
-| A table stays occupied but nobody is there | Logs for that table | Expected up to 60 min (R2, #33). To free it at once: `docker compose exec db psql -U seattogether -c "DELETE FROM checkins WHERE table_id='T3'"`, then write it in the incident notes |
+| A table stays occupied but nobody is there | Staff view `/staff`: check-in time of that table | Since v1.0.0: a staff member presses "Free table" then confirms (logged as `staff.release`). Without the staff view (no `STAFF_KEY`): `docker compose exec db psql -U seattogether -c "DELETE FROM checkins WHERE table_id='T3'"`. Write it in the incident notes |
+| Staff view says "turned off" | `.env` | `STAFF_KEY` is empty: set it (`openssl rand -hex 16`), then `docker compose up -d` |
+| Many `staff.unauthorized` events in the logs | Logs | Someone is guessing the staff key: change `STAFF_KEY` and restart the app |
 | Many `TABLE_OCCUPIED` for one table in a short time | Logs | Possibly two groups at one table, or a layout error. Check the room, then the layout (TD1) |
 | Warning `store.memory_fallback` | `.env`, `docker-compose.yml` | `DATABASE_URL` missing: fix the environment and restart |
 

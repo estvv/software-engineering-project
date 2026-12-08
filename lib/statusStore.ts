@@ -11,6 +11,8 @@ export interface CheckIn {
   checkedInAt: Date;
   /** S3: the student shows that they are open to company. Off by default. */
   openToCompany?: boolean;
+  /** S4: when the student said "I'm leaving soon". C2 decides how long it shows (rule R3). */
+  leavingAt?: Date;
 }
 
 /**
@@ -34,6 +36,17 @@ export interface StatusStore {
    * matches. True if changed. A new check-in always starts with it off.
    */
   setOpen(tableId: string, token: string, open: boolean, activeSince: Date): Promise<boolean>;
+  /**
+   * S4: sets (a date) or clears (null) "leaving soon" on the table's active
+   * check-in if the token matches. True if changed. A new check-in starts without it.
+   */
+  setLeaving(tableId: string, token: string, leavingAt: Date | null, activeSince: Date): Promise<boolean>;
+  /**
+   * S5 (staff): deletes the table's active check-in, without a token, but only
+   * if it is still the one that started at `checkedInAt`, so staff never free
+   * a student who sat down after the staff list was loaded. True if deleted.
+   */
+  releaseIfSame(tableId: string, checkedInAt: Date, activeSince: Date): Promise<boolean>;
   /** Overwrites the check-in, without any rule. Used to prepare tests. */
   set(tableId: string, checkIn: CheckIn): Promise<void>;
   delete(tableId: string): Promise<void>;
@@ -54,6 +67,21 @@ export function createMemoryStore(): StatusStore {
       checkIns.set(tableId, { token: checkIn.token, checkedInAt: checkIn.checkedInAt });
       return true;
     },
+    setLeaving: async (tableId, token, leavingAt, activeSince) => {
+      const current = checkIns.get(tableId);
+      if (!isActive(current, activeSince) || current.token !== token) return false;
+      const next: CheckIn = { ...current };
+      if (leavingAt) next.leavingAt = leavingAt;
+      else delete next.leavingAt;
+      checkIns.set(tableId, next);
+      return true;
+    },
+    releaseIfSame: async (tableId, checkedInAt, activeSince) => {
+      const current = checkIns.get(tableId);
+      if (!isActive(current, activeSince) || current.checkedInAt.getTime() !== checkedInAt.getTime()) return false;
+      checkIns.delete(tableId);
+      return true;
+    },
     release: async (tableId, token, activeSince) => {
       const current = checkIns.get(tableId);
       if (!isActive(current, activeSince) || current.token !== token) return false;
@@ -63,8 +91,10 @@ export function createMemoryStore(): StatusStore {
     setOpen: async (tableId, token, open, activeSince) => {
       const current = checkIns.get(tableId);
       if (!isActive(current, activeSince) || current.token !== token) return false;
-      const { token: t, checkedInAt } = current;
-      checkIns.set(tableId, open ? { token: t, checkedInAt, openToCompany: true } : { token: t, checkedInAt });
+      const next: CheckIn = { ...current };
+      if (open) next.openToCompany = true;
+      else delete next.openToCompany;
+      checkIns.set(tableId, next);
       return true;
     },
     set: async (tableId, checkIn) => {
@@ -84,21 +114,24 @@ const SCHEMA = `
     token         text        NOT NULL,
     checked_in_at timestamptz NOT NULL
   );
-  ALTER TABLE checkins ADD COLUMN IF NOT EXISTS open_to_company boolean NOT NULL DEFAULT false`;
+  ALTER TABLE checkins ADD COLUMN IF NOT EXISTS open_to_company boolean NOT NULL DEFAULT false;
+  ALTER TABLE checkins ADD COLUMN IF NOT EXISTS leaving_at timestamptz`;
 
 interface CheckInRow {
   table_id: string;
   token: string;
   checked_in_at: Date;
   open_to_company: boolean;
+  leaving_at: Date | null;
 }
 
-const COLUMNS = "table_id, token, checked_in_at, open_to_company";
+const COLUMNS = "table_id, token, checked_in_at, open_to_company, leaving_at";
 
 const toCheckIn = (row: CheckInRow): CheckIn => ({
   token: row.token,
   checkedInAt: row.checked_in_at,
   ...(row.open_to_company ? { openToCompany: true } : {}),
+  ...(row.leaving_at ? { leavingAt: row.leaving_at } : {}),
 });
 
 export function createPostgresStore(pool: Pool): StatusStore {
@@ -150,9 +183,11 @@ export function createPostgresStore(pool: Pool): StatusStore {
       // One statement: PostgreSQL locks the row, so a concurrent claim waits,
       // then sees the new check-in as active and does nothing.
       const { rowCount } = await query(
-        `INSERT INTO checkins (table_id, token, checked_in_at, open_to_company) VALUES ($1, $2, $3, false)
+        `INSERT INTO checkins (table_id, token, checked_in_at, open_to_company, leaving_at)
+         VALUES ($1, $2, $3, false, NULL)
          ON CONFLICT (table_id) DO UPDATE
-           SET token = EXCLUDED.token, checked_in_at = EXCLUDED.checked_in_at, open_to_company = false
+           SET token = EXCLUDED.token, checked_in_at = EXCLUDED.checked_in_at,
+               open_to_company = false, leaving_at = NULL
            WHERE checkins.checked_in_at <= $4`,
         [tableId, checkIn.token, checkIn.checkedInAt, activeSince],
       );
@@ -172,13 +207,28 @@ export function createPostgresStore(pool: Pool): StatusStore {
       );
       return rowCount === 1;
     },
+    setLeaving: async (tableId, token, leavingAt, activeSince) => {
+      const { rowCount } = await query(
+        "UPDATE checkins SET leaving_at = $4 WHERE table_id = $1 AND token = $2 AND checked_in_at > $3",
+        [tableId, token, activeSince, leavingAt],
+      );
+      return rowCount === 1;
+    },
+    releaseIfSame: async (tableId, checkedInAt, activeSince) => {
+      const { rowCount } = await query(
+        "DELETE FROM checkins WHERE table_id = $1 AND checked_in_at = $2 AND checked_in_at > $3",
+        [tableId, checkedInAt, activeSince],
+      );
+      return rowCount === 1;
+    },
     set: async (tableId, checkIn) => {
       await query(
-        `INSERT INTO checkins (table_id, token, checked_in_at, open_to_company) VALUES ($1, $2, $3, $4)
+        `INSERT INTO checkins (table_id, token, checked_in_at, open_to_company, leaving_at)
+         VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (table_id) DO UPDATE
            SET token = EXCLUDED.token, checked_in_at = EXCLUDED.checked_in_at,
-               open_to_company = EXCLUDED.open_to_company`,
-        [tableId, checkIn.token, checkIn.checkedInAt, checkIn.openToCompany ?? false],
+               open_to_company = EXCLUDED.open_to_company, leaving_at = EXCLUDED.leaving_at`,
+        [tableId, checkIn.token, checkIn.checkedInAt, checkIn.openToCompany ?? false, checkIn.leavingAt ?? null],
       );
     },
     delete: async (tableId) => {

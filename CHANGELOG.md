@@ -2,7 +2,24 @@
 
 All notable changes to SeatTogether. Versions are Git tags; each tag is published as a Docker image by CI.
 
-## Unreleased — 2026-12-06
+## v1.0.0 — 2026-12-08 (final version, Week 15)
+
+### Added
+- **S4, "I'm leaving in a few minutes"**: a student at a table announces that it will be free soon. Every map shows the table as "occupied, leaving soon" (light blue), and when no table is free the message lists it ("Leaving soon: T3"). Rule **R3**: shown for 10 minutes at most, ends with the check-in. `POST /api/tables/{id}/leaving`.
+- **S5, staff view** at `/staff`, protected by `STAFF_KEY`: counts of free tables and seats, tables leaving soon and open to company, check-in and end time of each occupied table, and "Free table" (with confirmation) for a table left without check-out or whose token was lost (#33). A release never removes a check-in made after the list was loaded (409 `CHECKIN_CHANGED`). `GET /api/staff/tables`, `POST /api/staff/tables/{id}/release`.
+- Student map: "3 of 8 tables free · 8 of 24 seats" above the map, and a color legend.
+- `scripts/sample_data.sh`: a lunch rush on the real layout, for a demo or a manual check.
+- `compose_smoke.sh`: 15 checks (was 9), including S4, the staff key and the staff release.
+
+### Changed
+- Database: column `leaving_at` added with `ADD COLUMN IF NOT EXISTS`; an existing volume is upgraded on first use.
+- `.env.example` and `docker-compose.yml`: `STAFF_KEY`.
+- Backlog: the former "S4" (zone reports) is now Z1, not planned.
+
+### Checked
+- 124 tests with PostgreSQL (was 70), 92.6% of lines; lint, type check, build, `npm audit --omit=dev` 0; `compose_smoke.sh` 15/15. [Final check](docs/evidence/2026-12-08_final_check.md).
+
+## Week 14 changes (2026-12-06), included in v1.0.0
 
 ### Added
 - **P2, real cafeteria layout** (#24): 8 tables and 24 seats from the team's [sketch](docs/evidence/2026-12-06_cafeteria_sketch.png), replacing the temporary 3 × 4 grid. The two long tables cover two rows on the map; each table shows its number of seats. Layout fields `rowSpan`, `colSpan`, `seats` (optional, added to the API contract).

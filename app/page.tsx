@@ -3,8 +3,9 @@
 // C1 Map UI. It only displays what C2 returns through the API (decision D1):
 // statuses, "no free table" and error messages all come from the response.
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CheckInResponse, CompanyResponse, ErrorBody, Table, TablesResponse } from "@/lib/types";
+import type { CheckInResponse, CompanyResponse, ErrorBody, LeavingResponse, Table, TablesResponse } from "@/lib/types";
 import styles from "./page.module.css";
 
 const GENERIC_ERROR = "Something went wrong, please retry.";
@@ -164,6 +165,19 @@ export default function Home() {
       : `${mine.tableId} is no longer shown as open to company.`;
   }
 
+  /** S4: announce, or take back, that my table will be free in a few minutes. */
+  async function setLeaving(leaving: boolean): Promise<string> {
+    if (!mine) throw new Error(GENERIC_ERROR);
+    await request<LeavingResponse>(`/api/tables/${mine.tableId}/leaving`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ checkinToken: mine.token, leaving }),
+    });
+    return leaving
+      ? `Students looking for a table now see ${mine.tableId} as leaving soon.`
+      : `${mine.tableId} is no longer shown as leaving soon.`;
+  }
+
   // Buttons are disabled while an action runs, which drops the keyboard focus.
   // Give it back to the same control, or, if that one is now disabled or gone,
   // to "Your table" (after a check-in) or to the selected table (after leaving).
@@ -200,16 +214,44 @@ export default function Home() {
   const cols = data ? Math.max(...data.tables.map((t) => t.col + (t.colSpan ?? 1))) : 1;
   const alreadyCheckedIn = mine !== null && mine.tableId !== selectedId;
   const myTableOnMap = mine ? data?.tables.find((t) => t.id === mine.tableId) : undefined;
-  const label = (t: Table) => (t.openToCompany ? "occupied, open to company" : t.status);
+  const label = (t: Table) =>
+    [t.status, t.leavingSoon && "leaving soon", t.openToCompany && "open to company"].filter(Boolean).join(", ");
+  const freeTables = data?.tables.filter((t) => t.status === "free") ?? [];
+  const seatsOf = (tables: Table[]) => tables.reduce((n, t) => n + (t.seats ?? 0), 0);
+  const soonFree = data?.tables.filter((t) => t.leavingSoon).map((t) => t.id) ?? [];
+  const tableClass = (t: Table) =>
+    [
+      styles.table,
+      styles[t.status],
+      t.openToCompany && styles.open,
+      t.leavingSoon && styles.leaving,
+      t.id === selectedId && styles.selected,
+    ]
+      .filter(Boolean)
+      .join(" ");
 
   return (
     <main className={styles.main}>
       <h1>SeatTogether</h1>
       <p className={styles.subtitle}>Inha student cafeteria</p>
+      {data && (
+        <p className={styles.count}>
+          <strong>{freeTables.length}</strong> of {data.tables.length} tables free
+          {seatsOf(data.tables) > 0 && (
+            <>
+              {" "}
+              · {seatsOf(freeTables)} of {seatsOf(data.tables)} seats
+            </>
+          )}
+        </p>
+      )}
 
       {data?.noFreeTable && (
         <p className={styles.noFree} role="status">
           No free table reported right now
+          {soonFree.length > 0 && (
+            <span className={styles.soon}>Leaving soon: {soonFree.join(", ")}</span>
+          )}
         </p>
       )}
 
@@ -221,7 +263,7 @@ export default function Home() {
             <button
               key={t.id}
               type="button"
-              className={`${styles.table} ${styles[t.status]} ${t.openToCompany ? styles.open : ""} ${t.id === selectedId ? styles.selected : ""}`}
+              className={tableClass(t)}
               style={{
                 gridRow: `${t.row + 1} / span ${t.rowSpan ?? 1}`,
                 gridColumn: `${t.col + 1} / span ${t.colSpan ?? 1}`,
@@ -236,6 +278,14 @@ export default function Home() {
             </button>
           ))}
         </div>
+      )}
+      {data && (
+        <ul className={styles.legend} aria-label="Legend">
+          <li><span className={`${styles.swatch} ${styles.free}`} /> free</li>
+          <li><span className={`${styles.swatch} ${styles.occupied}`} /> occupied</li>
+          <li><span className={`${styles.swatch} ${styles.leaving}`} /> leaving soon</li>
+          <li><span className={`${styles.swatch} ${styles.open}`} /> open to company</li>
+        </ul>
       )}
 
       <div className={styles.actions}>
@@ -290,6 +340,21 @@ export default function Home() {
           <p className={styles.hint}>
             Off by default. Others only see the table, never your name, and it ends when you leave.
           </p>
+          <label className={styles.company}>
+            <input
+              type="checkbox"
+              checked={myTableOnMap?.leavingSoon === true}
+              disabled={busy || !myTableOnMap}
+              onChange={(e) => {
+                const leaving = e.target.checked;
+                run(() => setLeaving(leaving), mine.tableId);
+              }}
+            />
+            I&apos;m leaving in a few minutes
+          </label>
+          <p className={styles.hint}>
+            Students looking for a table see it for 10 minutes. Press &quot;I&apos;m leaving&quot; when you go.
+          </p>
         </section>
       )}
 
@@ -298,6 +363,10 @@ export default function Home() {
           {notice.text}
         </p>
       )}
+
+      <footer className={styles.footer}>
+        <Link href="/staff">Cafeteria staff</Link>
+      </footer>
     </main>
   );
 }

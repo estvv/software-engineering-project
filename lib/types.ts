@@ -19,6 +19,8 @@ export interface Table extends LayoutTable {
   status: TableStatus;
   /** S3: present (true) only on an occupied table whose student is open to company. */
   openToCompany?: true;
+  /** S4: present (true) only on an occupied table whose student said they leave soon (rule R3). */
+  leavingSoon?: true;
 }
 
 /** Result of GET /api/tables. */
@@ -33,6 +35,9 @@ export type ErrorCode =
   | "TABLE_OCCUPIED"
   | "TABLE_NOT_OCCUPIED"
   | "INVALID_TOKEN"
+  | "UNAUTHORIZED"
+  | "STAFF_DISABLED"
+  | "CHECKIN_CHANGED"
   | "INTERNAL_ERROR";
 
 /** Body of POST /api/tables/{id}/checkin, status 201. */
@@ -47,8 +52,42 @@ export interface CompanyResponse {
   table: Table;
 }
 
+/** Body of POST /api/tables/{id}/leaving, status 200. */
+export interface LeavingResponse {
+  table: Table;
+}
+
 /** Body of POST /api/tables/{id}/checkout, status 200. */
 export interface CheckOutResponse {
+  table: Table;
+}
+
+/** S5: one table in the staff view, with the times of its check-in. */
+export interface StaffTable extends Table {
+  /** Present on an occupied table: when the check-in started and when it ends (R2). */
+  checkedInAt?: string;
+  expiresAt?: string;
+}
+
+/** S5: counts shown at the top of the staff view. */
+export interface StaffSummary {
+  tables: number;
+  free: number;
+  occupied: number;
+  leavingSoon: number;
+  openToCompany: number;
+  seats: number;
+  freeSeats: number;
+}
+
+/** Body of GET /api/staff/tables. */
+export interface StaffTablesResponse {
+  tables: StaffTable[];
+  summary: StaffSummary;
+}
+
+/** Body of POST /api/staff/tables/{id}/release, status 200. */
+export interface StaffReleaseResponse {
   table: Table;
 }
 

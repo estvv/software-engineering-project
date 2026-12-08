@@ -29,6 +29,10 @@ We store no name, student ID, IP address or account. A check-in row holds only: 
 | T7 | **Repudiation / disclosure through logs** | Token copied into logs | Logs hold table, action and result only | `compose_smoke.sh`: token absent from the logs | — |
 | T8 | **Vulnerable dependencies** | Known CVEs in Next.js | Next.js patched to 16.4.6; CI fails on a high or critical advisory in production dependencies | `npm audit --omit=dev`: 0 on 2026-11-27; CI step "Audit production dependencies" | Moderate advisories do not fail the build |
 | T9 | **Secrets in the repository** | Database password committed | Password only in `.env` (ignored by Git); `.env.example` has a placeholder; DB port not published | `.gitignore`, `docker-compose.yml` | CI uses a throwaway password on purpose |
+| T10 | **Elevation:** a student uses the staff API to free other tables (S5, v1.0.0) | `POST /api/staff/tables/T3/release` without the key | Shared `STAFF_KEY` as a Bearer token, compared in constant time; 401 otherwise; staff API off when the key is not set; key kept in the tab only (sessionStorage) | `lib/staffAuth.test.ts`, route tests "S5-AC4"; `compose_smoke.sh` "staff list without the key returns 401" | No staff accounts and no limit on wrong keys (TD9): the key must be long and random. Wrong keys are logged |
+| T11 | **Tampering:** staff free a table a student has just taken | List loaded, a student sits, staff press "Free table" | The release names the check-in seen (`checkedInAt`); C4 deletes only that one; 409 `CHECKIN_CHANGED` otherwise; confirmation step in the UI | Unit, store and route tests "S5-AC3" | — |
+| T12 | **Information disclosure:** staff view shows who sits where | Staff list | Same data as the map plus check-in times; no token, no name | Unit test "never returns a token" | — |
+| T13 | **Privacy (S4):** "leaving soon" tells when a student leaves | Watching the map | Opt-in, no name, 10 minutes at most (R3), ends with the check-in | S4 tests | Low: the student chooses to announce it |
 
 ## 3. Decisions
 
@@ -36,7 +40,9 @@ We store no name, student ID, IP address or account. A check-in row holds only: 
 
 **D-S2 — No rate limit in v1.** For the same reason as (b) above, a per-IP limit would hurt normal users on a shared network. If the service is deployed beyond the demo, add a global limit at a reverse proxy in front of the container, not in the app.
 
-**D-S3 — Lost token (#33): accepted.** If the check-in response is lost or the browser storage is cleared, the table stays occupied for up to 60 minutes. Since Week 13 the token survives a reload (#34), which removes the most common case. Recovery without the token would need an identity, see D-S1.
+**D-S3 — Lost token (#33): staff recovery (updated v1.0.0).** If the check-in response is lost or the browser storage is cleared, the table stays occupied for up to 60 minutes. Since Week 13 the token survives a reload (#34), which removes the most common case. Since v1.0.0 cafeteria staff, who can see the room, free such a table in the staff view (S5). We chose staff over a student-side recovery because recovery without the token would need an identity (D-S1).
+
+**D-S4 — Staff authentication with one shared key (v1.0.0).** Options: (a) staff accounts with passwords, (b) a shared key set by the operator, (c) no protection. (c) would let any student free tables (T10). (a) needs user management that one cafeteria team does not need for a demo. We chose (b), with the safeguards in T10 and TD9. *Revisit if* the service is used by staff for real.
 
 ## 4. Accessibility check (Week 14)
 
@@ -62,9 +68,10 @@ Checked [AI_USAGE.md](AI_USAGE.md) entries 1–15 against the Git history on 202
 - Entries 12–15 still say "Checks by the team: pending". **Action for the team:** re-run the listed checks and fill in these lines before the final submission, or state that they were not re-run.
 - The S3 acceptance criteria and the decisions D-S1 to D-S3 were proposed by the AI. They count as team decisions only once a member has reviewed them.
 
-## 6. Still to do before the final release
+## 6. Final release (v1.0.0, 2026-12-08)
 
-1. Both members review this page and sign off below.
-2. Keyboard-only and phone width done (2026-12-06). Optional: a screen reader (VoiceOver or TalkBack).
+1. T10 to T13 added for S4 and S5; checked by the tests listed above and by `compose_smoke.sh` in CI.
+2. Keyboard-only and phone width done (2026-12-06); the new controls use the same focus outline and text labels. Not done: a screen reader (VoiceOver or TalkBack).
+3. `npm audit --omit=dev`: 0 vulnerabilities on 2026-12-08.
 
-**Reviewed by:** _(to fill)_
+**Review:** to be read and signed by both members at the final team review (Week 15): Esteve BASCUNANA ☐, Adam LARKEM ☐.

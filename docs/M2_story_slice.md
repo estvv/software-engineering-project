@@ -127,3 +127,50 @@ then T1 is no longer shown as open to company, and the next check-in at T1 start
 **Priority and dependency**
 Priority 3. Depends on S1 (the map) and S2 (the check-in and its token). The privacy risk (a public map showing that someone eats alone at a given table) is limited by S3-AC3; it is reviewed in [Security_review.md](Security_review.md).
 
+
+## 7. S4 — "I'm leaving soon" (added 2026-12-08, final version)
+
+**Status:** agreed by the team for the final version (Week 15). It answers the case S1-AC2 leaves open: at the rush every table is taken, and the student with a tray only sees "No free table reported right now".
+
+**As a** student arriving when every table is taken, **I want** to see which table will be free in a few minutes, **so that** I can wait next to it instead of walking around the room.
+
+**S4-AC1**
+Given the student is checked in at T3,
+when the student ticks "I'm leaving in a few minutes",
+then T3 is displayed as "occupied, leaving soon" on every map within 10 s, and when no table is free the message lists it ("Leaving soon: T3").
+
+**S4-AC2 (rule R3)**
+"Leaving soon" shows for at most 10 minutes; after that T3 stays occupied without it. It ends with the check-in (check-out or R2), and the next check-in at T3 starts without it.
+
+**S4-AC3**
+Only the student holding the check-in token can set or take back "leaving soon" (403 otherwise).
+
+**Priority and dependency**
+Priority 4. Depends on S2 (check-in and its token). Same privacy approach as S3: no name, only a flag on the table.
+
+## 8. S5 — Staff view (added 2026-12-08, final version)
+
+**Status:** agreed by the team for the final version (Week 15). It answers the main open risk of S2: a check-in whose token is lost (other phone, cleared browser) or a student who leaves without "I'm leaving" keeps a table occupied for up to 60 minutes.
+
+**As a** cafeteria staff member, **I want** to see the whole room with check-in times and free a table that is empty but still shown occupied, **so that** the map stays true during the rush.
+
+**S5-AC1**
+Given a valid staff key,
+when the staff member opens `/staff`,
+then they see the number of free tables and seats, the tables leaving soon and open to company, and for each occupied table when the check-in started and when it ends; no token and no student data.
+
+**S5-AC2**
+Given T3 is shown occupied in the staff view,
+when the staff member presses "Free table" then confirms,
+then T3 is free on every student map within 10 s.
+
+**S5-AC3**
+Given another student checked in at T3 after the staff list was loaded,
+when the staff member frees T3,
+then the request is refused ("Someone else sat at this table…") and the new check-in stays.
+
+**S5-AC4**
+Without the right key the staff API answers 401 and changes nothing; if the operator did not set `STAFF_KEY`, the staff view is turned off (503).
+
+**Priority and dependency**
+Priority 5. Depends on S2. Threats reviewed in [Security_review.md](Security_review.md).

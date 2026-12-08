@@ -8,7 +8,7 @@ This page links each criterion to the tests and evidence that support it, and na
 
 ## 1. Criteria to tests
 
-Test files: **U** = `lib/seatStatus.test.ts` (unit, C2), **S** = `lib/statusStore.test.ts` (C4 contract, memory and PostgreSQL), **R** = `app/api/tables/route.test.ts`, `app/api/tables/[id]/checkin-checkout.test.ts`, `app/api/tables/[id]/company.test.ts`, `app/api/health/route.test.ts` (feature, through the API), **L** = `lib/layout.test.ts` (C3), **UI** = `app/page.test.tsx` (C1, fake API), **Sys** = `scripts/compose_smoke.sh` (Docker deployment, runs in CI).
+Test files: **U** = `lib/seatStatus.test.ts` (unit, C2), **S** = `lib/statusStore.test.ts` (C4 contract, memory and PostgreSQL), **R** = `app/api/tables/route.test.ts`, `app/api/tables/[id]/checkin-checkout.test.ts`, `app/api/tables/[id]/company.test.ts`, `app/api/tables/[id]/leaving.test.ts`, `app/api/staff/staff.test.ts`, `app/api/health/route.test.ts` (feature, through the API), **K** = `lib/staffAuth.test.ts`, **L** = `lib/layout.test.ts` (C3), **UI** = `app/page.test.tsx` and `app/staff/page.test.tsx` (C1, fake API), **Sys** = `scripts/compose_smoke.sh` (Docker deployment, runs in CI).
 
 | Criterion | Requirement | Automated tests | Manual or system evidence | Status |
 |---|---|---|---|---|
@@ -24,12 +24,19 @@ Test files: **U** = `lib/seatStatus.test.ts` (unit, C2), **S** = `lib/statusStor
 | S3-AC1 | Open to company shown on the map | R "S3-AC1" (2); UI "S3-AC1" | [RC check](evidence/2026-11-27_release_candidate_check.md) steps 2–3, AI run only | Passed. Criteria proposed, to be agreed by the team |
 | S3-AC2 | It ends with the check-in | R "S3-AC2"; S "a new check-in … starts closed" | RC check step 4 | Passed |
 | S3-AC3 | Off by default, token needed, no personal data | R "S3-AC3" (2); UI "S3-AC3"; S "setOpen needs the right token" | — | Passed |
+| S4-AC1 | "Leaving soon" shown on every map; listed under "No free table" | U "S4-AC1" (2); R "S4-AC1" (2); UI "S4-AC1" (2) | [Final check](evidence/2026-12-08_final_check.md); demo video | Passed |
+| S4-AC2, R3 | Shown 10 minutes at most; ends with the check-in; new check-in starts without it | U "R3" (both sides of 10 min), "S4-AC2" (2); R "S4-AC2"; S "setLeaving keeps open to company, and a new claim clears both" | Sys "the map shows T1 leaving soon" | Passed. 10 min not validated with users |
+| S4-AC3 | Token needed | U "S4-AC3"; R "S4-AC3"; S "setLeaving needs the right token" | — | Passed |
+| S5-AC1 | Staff view: counts and check-in times, no token | U "S5-AC1", "never returns a token"; R "S5-AC1"; UI staff "shows the counts" | Final check; demo video | Passed |
+| S5-AC2 | Staff free a forgotten table | U "S5-AC2"; R "S5-AC2"; UI staff "S5-AC2" (confirmation step) | Sys "staff free a forgotten table" | Passed |
+| S5-AC3 | Not if another student sat down since | U "S5-AC3"; R "S5-AC3"; S "releaseIfSame" | — | Passed |
+| S5-AC4 | Wrong key 401, no key on the server 503 | K (7); R "S5-AC4" (2); UI staff "S5-AC4" | Sys "staff list without the key returns 401"; "the staff key never appears in the logs" | Passed |
 | #34 | After a reload, the page shows my table | UI "#34" (2), "reads a check-in saved by the previous version" | RC check step 3 | Passed |
 | #35 | Check-ins survive an app restart | S (PostgreSQL) | Sys "still occupied after the restart", in CI | Passed |
 | Health | `/api/health` reports the store, 503 when it is down | R "health" (2) | Sys "/api/health reports the PostgreSQL store" | Passed |
 | Security | Stored token cannot free a table; no token in logs; no framing | U "token storage" (2) | Sys header and log checks | Passed |
 
-Not testable yet: S4 has no acceptance criteria. S3 has criteria and passes, but no student has used it: P1 (#30) was dropped for lack of time.
+Not testable: Z1 (zone reports) has no acceptance criteria and is not planned. S3, S4 and S5 have criteria and pass, but no student or staff member has used them: P1 (#30) was dropped for lack of time.
 
 ## 2. Coverage by test level
 

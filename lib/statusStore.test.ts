@@ -99,4 +99,41 @@ describe.each(stores)("C4 %s store", (name, make) => {
     expect(await store.claim(ID, { token: "new", checkedInAt: NOW, openToCompany: true }, HOUR_AGO)).toBe(true);
     expect((await store.get(ID))?.openToCompany).toBeUndefined();
   });
+
+  it("S4: setLeaving needs the right token and an active check-in, and null clears it", async () => {
+    await store.set(ID, { token: "mine", checkedInAt: minutesAgo(5) });
+    expect(await store.setLeaving(ID, "not-mine", NOW, HOUR_AGO)).toBe(false);
+    expect((await store.get(ID))?.leavingAt).toBeUndefined();
+
+    expect(await store.setLeaving(ID, "mine", NOW, HOUR_AGO)).toBe(true);
+    expect((await store.get(ID))?.leavingAt).toEqual(NOW);
+
+    expect(await store.setLeaving(ID, "mine", null, HOUR_AGO)).toBe(true);
+    expect((await store.get(ID))?.leavingAt).toBeUndefined();
+
+    await store.set(ID, { token: "mine", checkedInAt: HOUR_AGO });
+    expect(await store.setLeaving(ID, "mine", NOW, HOUR_AGO)).toBe(false);
+  });
+
+  it("S4: setLeaving keeps open to company, and a new claim clears both", async () => {
+    await store.set(ID, { token: "mine", checkedInAt: minutesAgo(5), openToCompany: true });
+    await store.setLeaving(ID, "mine", NOW, HOUR_AGO);
+    expect(await store.get(ID)).toEqual({ token: "mine", checkedInAt: minutesAgo(5), openToCompany: true, leavingAt: NOW });
+
+    await store.set(ID, { token: "old", checkedInAt: HOUR_AGO, openToCompany: true, leavingAt: minutesAgo(1) });
+    await store.claim(ID, { token: "new", checkedInAt: NOW }, HOUR_AGO);
+    expect(await store.get(ID)).toEqual({ token: "new", checkedInAt: NOW });
+  });
+
+  it("S5: releaseIfSame only deletes the active check-in that started at the given time", async () => {
+    await store.set(ID, { token: "a", checkedInAt: minutesAgo(5) });
+    expect(await store.releaseIfSame(ID, minutesAgo(6), HOUR_AGO)).toBe(false);
+    expect(await store.get(ID)).toBeDefined();
+
+    expect(await store.releaseIfSame(ID, minutesAgo(5), HOUR_AGO)).toBe(true);
+    expect(await store.get(ID)).toBeUndefined();
+
+    await store.set(ID, { token: "a", checkedInAt: HOUR_AGO });
+    expect(await store.releaseIfSame(ID, HOUR_AGO, HOUR_AGO)).toBe(false);
+  });
 });

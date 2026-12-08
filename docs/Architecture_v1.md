@@ -163,3 +163,10 @@ Used. See AI_USAGE.md, entry 3 (2026-09-29).
 - **Operations:** `GET /api/health` asks C4 to `ping()`; route handlers write JSON event logs (`lib/log.ts`). See [Maintenance.md](Maintenance.md).
 - **C1** keeps the student's own check-in in the browser and reads it with `useSyncExternalStore`, so a reload or another tab shows the same table.
 
+
+## 11. Update for the final version v1.0.0 (2026-12-08)
+
+- **S4 "leaving soon":** one more field of a check-in (`leaving_at` in C4, `setLeaving`), and rule **R3** in C2 (`LEAVING_SOON_MS`, 10 minutes). C2 adds `leavingSoon` to the table only while R3 holds, so C1 still applies no rule (D1). Exposed as `POST /api/tables/{id}/leaving`.
+- **S5 staff view:** a second page in C1 (`app/staff/page.tsx`) and a second, separate API under `/api/staff` (`GET /api/staff/tables`, `POST /api/staff/tables/{id}/release`). C2 builds the staff view (`getStaffView`, counts in `summarize`) and decides the release (`staffRelease`). C4 gained `releaseIfSame`, one `DELETE … WHERE checked_in_at = $2`, so the release can never remove a check-in made after the staff list was loaded.
+- **Staff key:** `lib/staffAuth.ts` checks `Authorization: Bearer <STAFF_KEY>` (SHA-256 digests compared in constant time). Without `STAFF_KEY` the staff API is off. Threats in [Security_review.md](Security_review.md).
+- **Unchanged:** the four components, the student API (only optional fields added) and the database (one column added with `ADD COLUMN IF NOT EXISTS`, so an older image still runs on the new schema).

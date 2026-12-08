@@ -281,6 +281,76 @@ describe("C1 open to company (S3)", () => {
   });
 });
 
+describe("C1 leaving soon (S4) and free-table count", () => {
+  const MINE_KEY = "seattogether.myCheckin";
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it("S4-AC1: a table leaving soon says so in text, and the full-room message names it", async () => {
+    fetchMock.mockImplementation(async () =>
+      json({
+        tables: [
+          { id: "T1", row: 0, col: 0, status: "occupied", leavingSoon: true, openToCompany: true },
+          { id: "T2", row: 0, col: 1, status: "occupied" },
+        ],
+        noFreeTable: true,
+      }),
+    );
+    render(<Home />);
+
+    expect((await screen.findByRole("button", { name: /^T1/ })).textContent).toBe(
+      "T1occupied, leaving soon, open to company",
+    );
+    expect(screen.getByRole("status").textContent).toBe("No free table reported right nowLeaving soon: T1");
+  });
+
+  it("counts free tables and free seats", async () => {
+    fetchMock.mockImplementation(async () =>
+      json({
+        tables: [
+          { id: "T1", row: 0, col: 0, seats: 4, status: "occupied" },
+          { id: "T2", row: 0, col: 1, seats: 2, status: "free" },
+          { id: "T3", row: 0, col: 2, seats: 2, status: "free" },
+        ],
+        noFreeTable: false,
+      }),
+    );
+    render(<Home />);
+
+    expect((await screen.findByText(/tables free/)).textContent).toBe("2 of 3 tables free · 4 of 8 seats");
+  });
+
+  it("S4-AC1: the toggle is off by default and sends my token when turned on", async () => {
+    localStorage.setItem(
+      MINE_KEY,
+      JSON.stringify({ tableId: "T1", token: "tok", expiresAt: new Date(Date.now() + 3_600_000).toISOString() }),
+    );
+    fetchMock.mockImplementation(async (_url, init) =>
+      init?.method === "POST" ? json({ table: {} }) : json(tables("occupied")),
+    );
+    render(<Home />);
+    await screen.findByRole("button", { name: /^T1/ });
+    const toggle = screen.getByRole("checkbox", { name: "I'm leaving in a few minutes" }) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+
+    fireEvent.click(toggle);
+
+    await screen.findByText("Students looking for a table now see T1 as leaving soon.");
+    const [url, init] = fetchMock.mock.calls.find(([, i]) => i?.method === "POST")!;
+    expect(url).toBe("/api/tables/T1/leaving");
+    expect(JSON.parse(init!.body as string)).toEqual({ checkinToken: "tok", leaving: true });
+  });
+});
+
 describe("C1 layout stability and keyboard use (TD6, Week 14 accessibility)", () => {
   const MINE_KEY = "seattogether.myCheckin";
   const inOneHour = () => new Date(Date.now() + 60 * 60 * 1000).toISOString();

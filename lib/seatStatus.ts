@@ -3,10 +3,25 @@
 
 import type { CheckIn, StatusStore } from "./statusStore";
 import { hashToken } from "./token";
-import type { LayoutTable, Table, TableStatus, TablesResponse } from "./types";
+import type {
+  LayoutTable,
+  StaffSummary,
+  StaffTable,
+  StaffTablesResponse,
+  Table,
+  TableStatus,
+  TablesResponse,
+} from "./types";
 
 /** Rule R2: a check-in is valid for 60 minutes. */
 export const CHECKIN_DURATION_MS = 60 * 60 * 1000;
+
+/**
+ * Rule R3 (S4): "leaving soon" shows for 10 minutes. After that the table is
+ * still occupied (the student may still be there) but no longer announced as
+ * about to be free, so the map does not keep a promise nobody keeps.
+ */
+export const LEAVING_SOON_MS = 10 * 60 * 1000;
 
 /** Check-ins made strictly after this moment are still active (rule R2). */
 function activeSince(now: Date): Date {
@@ -17,12 +32,24 @@ function statusOf(checkIn: CheckIn | undefined, now: Date): TableStatus {
   return checkIn && checkIn.checkedInAt.getTime() > activeSince(now).getTime() ? "occupied" : "free";
 }
 
-/** API view of one table. "Open to company" (S3) only shows on an occupied table. */
+/** R3: true while the student's "leaving soon" is less than 10 minutes old. */
+function isLeavingSoon(checkIn: CheckIn, now: Date): boolean {
+  return checkIn.leavingAt !== undefined && now.getTime() - checkIn.leavingAt.getTime() < LEAVING_SOON_MS;
+}
+
+/**
+ * API view of one table. "Open to company" (S3) and "leaving soon" (S4) only
+ * show on an occupied table.
+ */
 function toTable(table: LayoutTable, checkIn: CheckIn | undefined, now: Date): Table {
   const status = statusOf(checkIn, now);
-  return status === "occupied" && checkIn?.openToCompany
-    ? { ...table, status, openToCompany: true }
-    : { ...table, status };
+  if (status !== "occupied" || !checkIn) return { ...table, status };
+  return {
+    ...table,
+    status,
+    ...(checkIn.openToCompany ? { openToCompany: true as const } : {}),
+    ...(isLeavingSoon(checkIn, now) ? { leavingSoon: true as const } : {}),
+  };
 }
 
 /** Statuses of every table, plus the "no free table" indication (S1-AC1, S1-AC2). */
@@ -136,10 +163,96 @@ export async function setOpenToCompany(
   const table = findTable(layout, tableId);
   if (!table) return { ok: false, code: "TABLE_NOT_FOUND" };
   if (await store.setOpen(tableId, hashToken(token), open, activeSince(now))) {
-    return {
-      ok: true,
-      table: open ? { ...table, status: "occupied", openToCompany: true } : { ...table, status: "occupied" },
-    };
+    return { ok: true, table: toTable(table, await store.get(tableId), now) };
   }
   return { ok: false, code: await whyRefused(store, tableId, now) };
+}
+
+export type LeavingResult = CheckOutResult;
+
+/**
+ * S4 "I'm leaving soon": the student at the table announces that it will be
+ * free in a few minutes, or takes it back. Same token check as check-out.
+ * Shown on the map for 10 minutes at most (rule R3).
+ */
+export async function setLeavingSoon(
+  layout: LayoutTable[],
+  store: StatusStore,
+  tableId: string,
+  token: string,
+  leaving: boolean,
+  now: Date,
+): Promise<LeavingResult> {
+  const table = findTable(layout, tableId);
+  if (!table) return { ok: false, code: "TABLE_NOT_FOUND" };
+  if (await store.setLeaving(tableId, hashToken(token), leaving ? now : null, activeSince(now))) {
+    return { ok: true, table: toTable(table, await store.get(tableId), now) };
+  }
+  return { ok: false, code: await whyRefused(store, tableId, now) };
+}
+
+/** S5: counts for the staff view. Seats count only tables that give a number. */
+function summarize(layout: LayoutTable[], tables: Table[]): StaffSummary {
+  const seatsOf = (t: LayoutTable) => t.seats ?? 0;
+  const free = tables.filter((t) => t.status === "free");
+  return {
+    tables: tables.length,
+    free: free.length,
+    occupied: tables.length - free.length,
+    leavingSoon: tables.filter((t) => t.leavingSoon).length,
+    openToCompany: tables.filter((t) => t.openToCompany).length,
+    seats: layout.reduce((n, t) => n + seatsOf(t), 0),
+    freeSeats: free.reduce((n, t) => n + seatsOf(t), 0),
+  };
+}
+
+/**
+ * S5 staff view: every table with the start and end of its check-in, and the
+ * counts. No token and no student data: staff see the same as the map, plus times.
+ */
+export async function getStaffView(
+  layout: LayoutTable[],
+  store: StatusStore,
+  now: Date,
+): Promise<StaffTablesResponse> {
+  const checkIns = await store.getAll();
+  const tables: StaffTable[] = layout
+    .map((t) => {
+      const checkIn = checkIns.get(t.id);
+      const table = toTable(t, checkIn, now);
+      if (table.status !== "occupied" || !checkIn) return table;
+      return {
+        ...table,
+        checkedInAt: checkIn.checkedInAt.toISOString(),
+        expiresAt: new Date(checkIn.checkedInAt.getTime() + CHECKIN_DURATION_MS).toISOString(),
+      };
+    })
+    .sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
+  return { tables, summary: summarize(layout, tables) };
+}
+
+export type StaffReleaseResult =
+  | { ok: true; table: Table }
+  | { ok: false; code: "TABLE_NOT_FOUND" | "TABLE_NOT_OCCUPIED" | "CHECKIN_CHANGED" };
+
+/**
+ * S5: cafeteria staff free a table whose student left without "I'm leaving"
+ * or lost their token. Only the check-in the staff saw (`checkedInAt`) is
+ * removed: if another student sat down since, the request is refused.
+ */
+export async function staffRelease(
+  layout: LayoutTable[],
+  store: StatusStore,
+  tableId: string,
+  checkedInAt: Date,
+  now: Date,
+): Promise<StaffReleaseResult> {
+  const table = findTable(layout, tableId);
+  if (!table) return { ok: false, code: "TABLE_NOT_FOUND" };
+  if (await store.releaseIfSame(tableId, checkedInAt, activeSince(now))) {
+    return { ok: true, table: { ...table, status: "free" } };
+  }
+  const current = await store.get(tableId);
+  if (statusOf(current, now) === "occupied") return { ok: false, code: "CHECKIN_CHANGED" };
+  return { ok: false, code: "TABLE_NOT_OCCUPIED" };
 }
