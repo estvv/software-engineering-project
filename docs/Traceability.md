@@ -40,18 +40,18 @@ Not testable: Z1 (zone reports) has no acceptance criteria and is not planned. S
 
 ## 2. Coverage by test level
 
-| Level | Current state (2026-11-27) | Remaining limit |
+| Level | Current state (2026-12-08, v1.0.0) | Remaining limit |
 |---|---|---|
 | Unit | C2 rules and token hashing (`lib/seatStatus.test.ts`), C4 contract on both stores | Coverage shows that lines ran, not that the expected results are right |
-| Feature (API) | Route tests for every operation, including S3 and health | Route handlers are called directly, without HTTP |
-| UI | 17 tests: refresh, S1 display, P2 layout, #34, #32, S3, TD6, keyboard-only flow | Fake API; jsdom, not a real browser |
-| System | `compose_smoke.sh` 9 checks on the Docker image, **in CI on every push**; browser run of the main flow | Desktop Chrome only |
+| Feature (API) | Route tests for every operation, including S3, S4, the staff API and health | Route handlers are called directly, without HTTP |
+| UI | 24 tests: refresh, S1 display, P2 layout, #34, #32, S3, S4, count, TD6, keyboard-only flow; staff view (4) | Fake API; jsdom, not a real browser |
+| System | `compose_smoke.sh` 15 checks on the Docker image, **in CI on every push**; browser run of the main flow with two students and staff ([final check](evidence/2026-12-08_final_check.md)) | Desktop Chrome only |
 | Acceptance | Team-run scenarios only | No real student has used the product. P1 (#30) dropped (2026-12-06) |
 | Regression | **Automated:** CI runs all tests with PostgreSQL on every push and pull request | — |
 | Performance | `autocannon` on the Compose stack (2026-12-06): p99 53 ms at 60 req/s (300 open pages), about 2,000 req/s at saturation, R1 holds with 50 parallel check-ins ([load check](evidence/2026-12-06_load_and_accessibility_check.md)) | One laptop, no real network |
 | Security | Token checks, hashed storage, headers, logs, `npm audit` in CI. [Security_review.md](Security_review.md) | No rate limit (decision D-S2); no abuse testing |
 
-Coverage on 2026-11-27 (`npm run test:coverage` with PostgreSQL): 70 tests, 92.04% of lines, 94.82% of branches.
+Coverage on 2026-12-08 (`npm run test:coverage` with PostgreSQL): 124 tests, 92.59% of lines, 93.59% of branches (2026-11-27: 70 tests, 92.04%).
 
 ## 3. Defect triage
 
@@ -62,7 +62,7 @@ Defects are tracked as GitHub issues in the milestone "M5 Release candidate". Se
 | #35 | In-memory store loses all check-ins on restart | High | PostgreSQL store | **Fixed** in Week 12, checked in CI |
 | #34 | After a reload the page does not show which table is mine | Low | Remember my check-in in the browser | **Fixed** in Week 13 |
 | #32 | One student can occupy several tables at once | Medium | Browser-side limit only; server-side would need accounts or IP addresses (D-S1) | **Partly fixed**, remaining risk accepted |
-| #33 | A lost token leaves the table occupied for up to 60 minutes | Medium | Accept, R2 bounds it; #34 removes the reload case (D-S3) | **Accepted**, known issue |
+| #33 | A lost token leaves the table occupied for up to 60 minutes | Medium | #34 removes the reload case; since v1.0.0 staff free the table (S5, D-S3) | **Fixed** in v1.0.0 (staff view) |
 | TD6 | Map moves down when "Your table" appears | Low | Small UI change | **Fixed** 2026-12-06, UI test "TD6" |
 | A11Y-1 | Keyboard focus lost after "I'm sitting here" (found by the keyboard test) | Medium | Give the focus back after each action | **Fixed** 2026-12-06, UI test "keyboard only" |
 | A11Y-2 | On a 390 px phone the map overflows the screen and "open to company" overflows its table | Medium | Shrinkable columns, taller tables | **Fixed** 2026-12-06, [screenshot](evidence/2026-12-06_load_and_accessibility_check.md) |
@@ -72,4 +72,4 @@ Defects are tracked as GitHub issues in the milestone "M5 Release candidate". Se
 1. P1 (#30), a test with real students, was dropped for lack of time: there is no acceptance evidence from users.
 2. Load test: done (2026-12-06), target p99 < 500 ms met.
 3. Keyboard-only and phone width: done (2026-12-06). Still to do: a real phone and a screen reader ([Security_review.md](Security_review.md) section 6).
-4. Team re-runs of the AI-only checks (refresh, RC check).
+4. Team re-runs of the AI-only checks (refresh, RC check). The v1.0.0 [final check](evidence/2026-12-08_final_check.md) re-runs the refresh, R1, S4 and S5 in a real browser.
