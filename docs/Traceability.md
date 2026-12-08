@@ -51,7 +51,7 @@ Not testable: Z1 (zone reports) has no acceptance criteria and is not planned. S
 | Performance | `autocannon` on the Compose stack (2026-12-06): p99 53 ms at 60 req/s (300 open pages), about 2,000 req/s at saturation, R1 holds with 50 parallel check-ins ([load check](evidence/2026-12-06_load_and_accessibility_check.md)) | One laptop, no real network |
 | Security | Token checks, hashed storage, headers, logs, `npm audit` in CI. [Security_review.md](Security_review.md) | No rate limit (decision D-S2); no abuse testing |
 
-Coverage on 2026-12-08 (`npm run test:coverage` with PostgreSQL): 124 tests, 92.59% of lines, 93.59% of branches (2026-11-27: 70 tests, 92.04%).
+Coverage on 2026-12-08 (`npm run test:coverage` with PostgreSQL): 125 tests, 92.81% of lines, 93.59% of branches (2026-11-27: 70 tests, 92.04%).
 
 ## 3. Defect triage
 

@@ -11,13 +11,16 @@ All notable changes to SeatTogether. Versions are Git tags; each tag is publishe
 - `scripts/sample_data.sh`: a lunch rush on the real layout, for a demo or a manual check.
 - `compose_smoke.sh`: 15 checks (was 9), including S4, the staff key and the staff release.
 
+### Fixed
+- Staff release compared times at microsecond precision (PostgreSQL) against the milliseconds of the API, so a check-in written with microseconds could never be freed. Found while recording the demo; store test added.
+
 ### Changed
 - Database: column `leaving_at` added with `ADD COLUMN IF NOT EXISTS`; an existing volume is upgraded on first use.
 - `.env.example` and `docker-compose.yml`: `STAFF_KEY`.
 - Backlog: the former "S4" (zone reports) is now Z1, not planned.
 
 ### Checked
-- 124 tests with PostgreSQL (was 70), 92.6% of lines; lint, type check, build, `npm audit --omit=dev` 0; `compose_smoke.sh` 15/15. [Final check](docs/evidence/2026-12-08_final_check.md).
+- 125 tests with PostgreSQL (was 70), 92.8% of lines; lint, type check, build, `npm audit --omit=dev` 0; `compose_smoke.sh` 15/15. [Final check](docs/evidence/2026-12-08_final_check.md).
 
 ## Week 14 changes (2026-12-06), included in v1.0.0
 

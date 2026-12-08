@@ -1,14 +1,14 @@
 # Final check, version v1.0.0 (Week 15)
 
 **Date:** 2026-12-08
-**Version:** commit `0bd4b9b` on `main`, tagged `v1.0.0` after CI
+**Version:** `main`, tagged `v1.0.0` after CI (feature commit `0bd4b9b` plus the fix in section 4)
 **Environment:** Linux laptop, Docker 29.9.3, Compose 5.7.1, image built from the `Dockerfile` (Node 22) + `postgres:17-alpine`, Google Chrome (driven by Playwright, two separate browser profiles for two students). Local Node.js 20 for the test runner.
 
 ## 1. Automated checks
 
 | Check | Command | Result |
 |---|---|---|
-| Unit, API and UI tests, with PostgreSQL | `TEST_DATABASE_URL=… npm run test:coverage` | 124 passed, 0 skipped; 92.6% of lines, 93.6% of branches |
+| Unit, API and UI tests, with PostgreSQL | `TEST_DATABASE_URL=… npm run test:coverage` | 125 passed, 1 skipped (a PostgreSQL-only case on the memory store); 92.8% of lines, 93.6% of branches |
 | Lint, types, build | `npm run lint`, `npx tsc --noEmit`, `npm run build` | OK |
 | Production dependencies | `npm audit --omit=dev` | 0 vulnerabilities |
 | System check on Docker | `bash scripts/compose_smoke.sh` | 15/15 (health, frame header, check-in, restart keeps the check-in, S4 leaving soon, check-out, staff 401 without key, staff release, logs without token or staff key) |
@@ -45,6 +45,12 @@ Screenshots: student A after step 4, and the staff view after step 7.
 ![Student A, leaving soon, 390 px](2026-12-08_student_leaving_soon_phone.png)
 
 ![Staff view](2026-12-08_staff_view.png)
+
+## 4. Defect found while recording the demo
+
+| Defect | Cause | Fix | Check |
+|---|---|---|---|
+| Staff "Free table" on T7 answered "Someone else sat at this table since the list was loaded", although nobody had | The demo inserted T7 directly in SQL with `now()`, which keeps microseconds; the API sends times in milliseconds, so `checked_in_at = $2` never matched. Check-ins made through the app (millisecond times) were not affected | `releaseIfSame` compares `date_trunc('milliseconds', checked_in_at)` | New PostgreSQL store test "releaseIfSame matches a check-in stored with microseconds": failed before the fix, passes after; demo re-recorded |
 
 ## What this does not show
 

@@ -101,7 +101,7 @@ To use PostgreSQL, set `DATABASE_URL=postgres://user:password@host:5432/db`; the
 ## Tests
 
 ```bash
-npm test                        # 124 unit, API and UI tests (Vitest)
+npm test                        # 125 unit, API and UI tests (Vitest; the 11 PostgreSQL store tests need TEST_DATABASE_URL)
 npm run test:coverage           # same, with a coverage report in coverage/
 npm run lint
 npx tsc --noEmit                # on a fresh clone, run `npm run build` or `npx next typegen` first

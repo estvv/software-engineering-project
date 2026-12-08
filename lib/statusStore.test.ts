@@ -136,4 +136,16 @@ describe.each(stores)("C4 %s store", (name, make) => {
     await store.set(ID, { token: "a", checkedInAt: HOUR_AGO });
     expect(await store.releaseIfSame(ID, HOUR_AGO, HOUR_AGO)).toBe(false);
   });
+
+  it.runIf(name === "postgres")("S5: releaseIfSame matches a check-in stored with microseconds (time sent in milliseconds)", async () => {
+    if (!pool) return;
+    await store.ping();
+    await pool.query(
+      "INSERT INTO checkins (table_id, token, checked_in_at) VALUES ($1, 'a', '2026-11-12 11:55:00.123456+00')",
+      [ID],
+    );
+    const seen = (await store.get(ID))!.checkedInAt; // what the staff list returns, in ms
+
+    expect(await store.releaseIfSame(ID, seen, HOUR_AGO)).toBe(true);
+  });
 });

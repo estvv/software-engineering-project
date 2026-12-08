@@ -216,7 +216,8 @@ export function createPostgresStore(pool: Pool): StatusStore {
     },
     releaseIfSame: async (tableId, checkedInAt, activeSince) => {
       const { rowCount } = await query(
-        "DELETE FROM checkins WHERE table_id = $1 AND checked_in_at = $2 AND checked_in_at > $3",
+        // The API sends times in milliseconds; PostgreSQL keeps microseconds.
+        "DELETE FROM checkins WHERE table_id = $1 AND date_trunc('milliseconds', checked_in_at) = $2 AND checked_in_at > $3",
         [tableId, checkedInAt, activeSince],
       );
       return rowCount === 1;
